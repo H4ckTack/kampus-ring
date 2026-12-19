@@ -8,14 +8,15 @@ import '../models/bus_vehicle.dart';
 import '../models/favorite_note.dart';
 import '../models/topup_point.dart';
 
-/// NÖHÜ Merkez Yerleşkesi ortak veri seti (Aşama 1 / Faz 0–1).
+/// NÖHÜ Merkez Yerleşkesi ortak veri seti (Aşama 1).
 /// Güzergâh ve durak koordinatları OpenStreetMap üzerindeki gerçek NÖHÜ
-/// tek yönlü (`oneway=yes`) ring yollarından (W:150159315, W:685641432,
-/// W:327275005, W:327275348, W:150159326) birebir alınmıştır.
+/// yol düğümlerinden (W:150159315, W:685641432, W:327275005, W:753627234,
+/// W:753627232, W:622106394, W:753627233, W:327275348, W:150159326)
+/// ve kampüs içi gözlem çizimlerinden birebir alınmıştır.
 /// Aşama 2'de REST API ve canlı GPS verisiyle değiştirilecektir.
 class MockData {
-  // NÖHÜ Merkez Yerleşkesi harita merkezi (tüm ring yolu tam görünür)
-  static const LatLng campusCenter = LatLng(37.9401, 34.6228);
+  // NÖHÜ Merkez Yerleşkesi harita merkezi (Nizamiye <-> Kız Yurtları tam sığar)
+  static const LatLng campusCenter = LatLng(37.9385, 34.6206);
 
   // Örnek kullanıcı GPS konumu (Mühendislik Fakültesi çevresi)
   static const double mockUserLat = 37.94175;
@@ -25,9 +26,9 @@ class MockData {
   static const String weatherTempText = '11°C';
   static const String weatherDescText = 'Parçalı Bulutlu';
 
-  // Gerçek NÖHÜ OSM ring yolları üzerine oturtulmuş 16 durak noktası
+  // Gerçek NÖHÜ OSM yolları ve yurtlar/merkez konumuna oturtulmuş 16 durak noktası
   static const List<BusStop> stops = [
-    // YEŞİL HAT — Kampüse Giriş (Giriş -> Dış Şerit -> Dolmuş Ana Merkez)
+    // YEŞİL HAT — Kampüse Giriş (Giriş -> Dış Şerit -> Tenis Kortları -> Yurtlar -> Merkez)
     BusStop(
       id: 'g01',
       code: 'G-01',
@@ -97,7 +98,7 @@ class MockData {
       id: 'g06',
       code: 'G-06',
       name: 'Kız Yurdu Giriş Durağı',
-      subtitle: 'Güney yurtlar bölgesi girişi',
+      subtitle: 'Tenis kortları sapağı — yurtlar girişi',
       direction: StopDirection.entry,
       lat: 37.93565,
       lng: 34.61917,
@@ -106,29 +107,29 @@ class MockData {
       distanceToTopUpMeters: 380,
       orderIndex: 6,
     ),
-    // MERKEZ (Yeşil hat sonu, Bordo hat başlangıcı)
+    // MERKEZ (Kız Yurtları doğu ucu — pembe daireyle işaretlenen binanın yanı)
     BusStop(
       id: 'm00',
       code: 'M-00',
       name: 'Dolmuş Ana Merkez',
-      subtitle: 'Hareket merkezi — Giriş sonu / Çıkış başlangıcı',
+      subtitle: 'Hareket merkezi — Yurtlar yanı (Giriş sonu / Çıkış başlangıcı)',
       direction: StopDirection.hub,
-      lat: 37.94009,
-      lng: 34.63112,
+      lat: 37.93475,
+      lng: 34.62280,
       mapX: 0.80,
       mapY: 0.84,
       distanceToTopUpMeters: 640,
       orderIndex: 7,
     ),
-    // BORDO HAT — Kampüsten Çıkış (Dolmuş Ana Merkez -> İç Şerit -> Çıkış)
+    // BORDO HAT — Kampüsten Çıkış (Merkez -> Yurtlar -> Mavi U-Dönüşü -> Eğitim -> Çıkış)
     BusStop(
       id: 'c01',
       code: 'C-01',
       name: 'Kız Yurdu 2. Durak',
-      subtitle: 'Güney şerit sağ (yurtlar dönüşü)',
+      subtitle: 'Kız yurtları önü (merkez sonrası ilk çıkış durağı)',
       direction: StopDirection.exit,
-      lat: 37.93837,
-      lng: 34.62394,
+      lat: 37.93414,
+      lng: 34.62191,
       mapX: 0.50,
       mapY: 0.86,
       distanceToTopUpMeters: 470,
@@ -138,10 +139,10 @@ class MockData {
       id: 'c02',
       code: 'C-02',
       name: 'Kız Yurdu 1. Durak',
-      subtitle: 'Güney şerit sol (yurtlar bölgesi)',
+      subtitle: 'Kız yurtları batı ucu (tenis kortları yakını)',
       direction: StopDirection.exit,
-      lat: 37.93715,
-      lng: 34.62226,
+      lat: 37.93345,
+      lng: 34.62090,
       mapX: 0.27,
       mapY: 0.86,
       distanceToTopUpMeters: 390,
@@ -151,10 +152,10 @@ class MockData {
       id: 'c03',
       code: 'C-03',
       name: 'Merkez Yemekhane & Çarşı Durağı',
-      subtitle: 'Kız yurdundan sonraki ilk durak',
+      subtitle: 'Kız yurdundan sonraki ilk durak (U-dönüşü gidiş şeridi)',
       direction: StopDirection.exit,
-      lat: 37.93651,
-      lng: 34.61842,
+      lat: 37.93665,
+      lng: 34.62183,
       mapX: 0.63,
       mapY: 0.70,
       distanceToTopUpMeters: 310,
@@ -164,10 +165,10 @@ class MockData {
       id: 'c04',
       code: 'C-04',
       name: 'Merkez Kütüphane & Fen-Edebiyat Durağı',
-      subtitle: 'Kız yurdundan sonraki 2. durak',
+      subtitle: 'Kız yurdundan sonraki 2. durak (U-dönüşü dönüş şeridi)',
       direction: StopDirection.exit,
-      lat: 37.93739,
-      lng: 34.61745,
+      lat: 37.93715,
+      lng: 34.62226,
       mapX: 0.39,
       mapY: 0.58,
       distanceToTopUpMeters: 160,
@@ -241,7 +242,7 @@ class MockData {
     ),
   ];
 
-  // Gerçek OSM Yeşil Hat (Kampüse Giriş — dış tek yönlü şerit)
+  // Gerçek OSM Yeşil Hat (Kampüse Giriş -> Dış Şerit -> Tenis Kortları -> Kız Yurtları -> Dolmuş Ana Merkez)
   static const List<LatLng> entryRouteLatLngs = [
     // W:150159315 — Kampüs Giriş
     LatLng(37.94443, 34.62361),
@@ -263,71 +264,74 @@ class MockData {
     LatLng(37.93843, 34.61615),
     LatLng(37.93773, 34.61686), // G-05
     LatLng(37.93732, 34.61733),
-    // W:327275005 — Güney yurtlar geçişi
+    // W:327275005 — Güney sapağına yaklaşım
     LatLng(37.93675, 34.61795),
     LatLng(37.93594, 34.61885),
     LatLng(37.93565, 34.61917), // G-06
-    LatLng(37.93555, 34.61941),
-    LatLng(37.93548, 34.61962),
-    LatLng(37.93547, 34.61981),
-    LatLng(37.93548, 34.62004),
-    LatLng(37.93554, 34.62023),
-    LatLng(37.93559, 34.62036),
-    LatLng(37.93665, 34.62183),
-    LatLng(37.93821, 34.62398),
-    // W:685641432 — Güneydoğu Dolmuş Ana Merkez
-    LatLng(37.93883, 34.62525),
-    LatLng(37.93907, 34.62609),
-    LatLng(37.93937, 34.62824),
-    LatLng(37.93969, 34.63053),
-    LatLng(37.93980, 34.63081),
-    LatLng(37.93997, 34.63102),
-    LatLng(37.94009, 34.63112), // M-00
+    // W:753627234 — Güneye Kız Yurtları sapağına iniş
+    LatLng(37.93547, 34.61930),
+    LatLng(37.93536, 34.61938),
+    LatLng(37.93510, 34.61951),
+    LatLng(37.93483, 34.61963),
+    // W:753627232 — İki yeşil tenis kortunun sağından iniş (hafif sol şerit ofseti)
+    LatLng(37.93291, 34.61996),
+    // W:622106394 — Kız Yurtları önünden Dolmuş Ana Merkez'e
+    LatLng(37.93295, 34.62015),
+    LatLng(37.93305, 34.62034),
+    LatLng(37.93398, 34.62171),
+    LatLng(37.93414, 34.62195),
+    LatLng(37.93475, 34.62284), // M-00 Dolmuş Ana Merkez
   ];
 
-  // Gerçek OSM Bordo Hat (Kampüsten Çıkış — iç tek yönlü şerit)
+  // Gerçek OSM Bordo Hat (Dolmuş Ana Merkez -> Yurtlar -> Tenis Kortları -> Mavi U-Dönüşü -> Eğitim -> Çıkış)
   static const List<LatLng> exitRouteLatLngs = [
-    // W:327275348 — Dolmuş Ana Merkez'den saat yönünde çıkış
-    LatLng(37.94001, 34.63086),
-    LatLng(37.93986, 34.63067),
-    LatLng(37.93978, 34.63036),
-    LatLng(37.93951, 34.62820),
-    LatLng(37.93943, 34.62757),
-    LatLng(37.93930, 34.62668),
-    LatLng(37.93921, 34.62606),
+    // M-00 çıkışı — Kız Yurtları boyunca güneybatıya (hafif sağ şerit ofseti)
+    LatLng(37.93479, 34.62276),
+    LatLng(37.93418, 34.62187), // C-01 yakını
+    LatLng(37.93349, 34.62086), // C-02 yakını
+    LatLng(37.93309, 34.62026),
+    LatLng(37.93295, 34.62004),
+    // W:753627232 — Tenis kortlarının sağından kuzeye çıkış
+    LatLng(37.93483, 34.61968),
+    // W:753627233 (ow=yes) — Ana ringe katılım
+    LatLng(37.93501, 34.61967),
+    LatLng(37.93514, 34.61974),
+    LatLng(37.93524, 34.61988),
+    LatLng(37.93541, 34.62013),
+    LatLng(37.93559, 34.62036),
+    // Mavi U-Dönüşü gidiş kolu (W:327275005)
+    LatLng(37.93665, 34.62183), // C-03
+    LatLng(37.93821, 34.62398),
+    LatLng(37.93883, 34.62525),
+    // Kavşaktan U-dönüşü
     LatLng(37.93899, 34.62530),
-    LatLng(37.93895, 34.62516),
     LatLng(37.93889, 34.62503),
+    // Mavi U-Dönüşü dönüş kolu (W:327275348)
     LatLng(37.93859, 34.62440),
-    LatLng(37.93837, 34.62394), // C-01
+    LatLng(37.93837, 34.62394),
     LatLng(37.93793, 34.62329),
-    LatLng(37.93715, 34.62226), // C-02
+    LatLng(37.93715, 34.62226), // C-04
     LatLng(37.93676, 34.62173),
     LatLng(37.93570, 34.62028),
-    LatLng(37.93562, 34.62006),
     LatLng(37.93559, 34.61985),
     LatLng(37.93559, 34.61969),
-    LatLng(37.93563, 34.61952),
     LatLng(37.93569, 34.61935),
-    LatLng(37.93581, 34.61915),
     LatLng(37.93602, 34.61896),
-    LatLng(37.93651, 34.61842), // C-03
-    LatLng(37.93739, 34.61745), // C-04
+    // Kütüphane -> Eğitim (TL) -> Lab -> Diş -> Müh -> Çıkış
+    LatLng(37.93651, 34.61842),
+    LatLng(37.93739, 34.61745),
     LatLng(37.93780, 34.61701),
     LatLng(37.93839, 34.61637),
-    LatLng(37.93848, 34.61629),
     LatLng(37.93862, 34.61620),
-    LatLng(37.93880, 34.61616),
     LatLng(37.93897, 34.61618),
-    LatLng(37.93910, 34.61622),
     LatLng(37.93920, 34.61628),
-    LatLng(37.93934, 34.61643), // C-05 (Eğitim — Dolum)
-    LatLng(37.94040, 34.61820), // C-06 (Laboratuvar)
-    LatLng(37.94132, 34.61975), // C-07 (Diş Hekimliği)
-    LatLng(37.94225, 34.62130), // C-08 (Mühendislik)
+    LatLng(37.93934, 34.61643), // C-05 Eğitim (Tek Fiziksel Dolum)
+    LatLng(37.94040, 34.61820), // C-06 Laboratuvar
+    LatLng(37.94132, 34.61975), // C-07 Diş Hekimliği
+    LatLng(37.94225, 34.62130), // C-08 Mühendislik
     LatLng(37.94239, 34.62159),
     LatLng(37.94283, 34.62262),
-    LatLng(37.94324, 34.62392), // C-09 (Çıkış)
+    LatLng(37.94324, 34.62392), // C-09 Kampüs Çıkış
     // W:150159326 — Kampüs Çıkış Kapısı
     LatLng(37.94340, 34.62403),
     LatLng(37.94417, 34.62385),
@@ -346,7 +350,7 @@ class MockData {
     lng: 34.61643,
   );
 
-  // 4 simüle edilmiş aktif kampüs otobüsü (gerçek OSM yolları üzerinde)
+  // 4 simüle edilmiş aktif kampüs otobüsü (gerçek yeni OSM rotası üzerinde)
   static final List<BusVehicle> vehicles = [
     const BusVehicle(
       id: 'ring101',
@@ -409,10 +413,10 @@ class MockData {
       code: 'Ring-103',
       direction: StopDirection.exit,
       currentStopId: 'c04',
-      lat: 37.93602,
-      lng: 34.61896,
+      lat: 37.93793,
+      lng: 34.62329,
       occupancyPercent: 58,
-      statusNote: 'Merkez Kütüphane & Fen-Edebiyat (C-04) durağına yaklaşıyor',
+      statusNote: 'U-dönüşünden Merkez Kütüphane (C-04) yönüne dönüyor',
       etaByStopId: {
         'g01': 10,
         'g02': 11,
@@ -436,22 +440,22 @@ class MockData {
       id: 'ring104',
       code: 'Ring-104',
       direction: StopDirection.entry,
-      currentStopId: 'g05',
-      lat: 37.93665,
-      lng: 34.62183,
+      currentStopId: 'g06',
+      lat: 37.93398,
+      lng: 34.61982,
       occupancyPercent: 20,
-      statusNote: 'Spor Salonu Durağı (G-05) sonrası Kız Yurdu Giriş yönünde',
+      statusNote: 'Tenis kortları yanından Kız Yurtları / Merkez yönünde',
       etaByStopId: {
         'g01': 8,
         'g02': 9,
         'g03': 10,
         'g04': 12,
-        'g05': 1,
-        'g06': 2,
-        'm00': 4,
-        'c01': 5,
-        'c02': 6,
-        'c03': 8,
+        'g05': 14,
+        'g06': 1,
+        'm00': 3,
+        'c01': 4,
+        'c02': 5,
+        'c03': 7,
         'c04': 9,
         'c05': 10,
         'c06': 11,

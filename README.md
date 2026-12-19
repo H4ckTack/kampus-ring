@@ -91,4 +91,9 @@ flutter run
 ---
 
 ### Kaynak ve Yapay Zeka Kullanım Beyanı
-Proje planlaması, ekran taslağı şablonları ve dokümantasyon düzenlemelerinde Flutter resmi dokümantasyonu ve Google Antigravity (yapay zeka asistanı) desteğinden yararlanılmıştır.
+Proje geliştirme ve dokümantasyon sürecinde kullanılan tüm kaynak ve yapay zeka araçları şeffaflık ilkesiyle aşağıda belirtilmiştir:
+- **Google Antigravity (Gemini — Zekeriya Hekimhan):** Kapsam planlaması, gereksinim ifadeleri, ekran taslakları/gezinme diyagramı, doküman şablonu, Faz 0 proje iskeleti, OpenStreetMap kampüs haritası (`flutter_map`), durak detay ve giriş/çıkış analiz ekranlarının kodlanmasında destek.
+- **Anthropic Claude Code (Ertuğrul Sarı):** Duraklar & Arama, Favoriler & Zamanlama Notları, Ayarlar & Duyurular ekranları ile `StopListCard`, `DolumInfoCard` ve `EmptyStateWidget` bileşenlerinin kodlanmasında destek (GitHub commit geçmişinde `Co-Authored-By` olarak kayıtlı).
+- **OpenStreetMap & Flutter Resmi Dokümantasyonu:** NÖHÜ Merkez Yerleşkesi gerçek kampüs yol geometrisi, Kız Yurtları / Dolmuş Ana Merkez güzergâhı ve Material 3 widget dokümantasyonu.
+
+*Yapay zeka araçlarıyla oluşturulan tüm kod ve doküman bölümleri grup üyeleri tarafından incelenmiş, yerel ortamda çalıştırılarak test edilmiş ve çalışma mantığı anlaşılmıştır.*

@@ -135,7 +135,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
 
   void _centerCampus() {
     try {
-      _mapController.move(MockData.campusCenter, 14.8);
+      _mapController.move(MockData.campusCenter, 14.6);
     } catch (_) {}
   }
 
@@ -292,7 +292,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
       mapController: _mapController,
       options: const MapOptions(
         initialCenter: MockData.campusCenter,
-        initialZoom: 14.8,
+        initialZoom: 14.6,
         minZoom: 13.5,
         maxZoom: 18.0,
       ),
