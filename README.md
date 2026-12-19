@@ -2,7 +2,7 @@
 
 **Niğde Ömer Halisdemir Üniversitesi (NÖHÜ) Merkez Yerleşkesi** için geliştirilen, simülasyon tabanlı kampüs içi otobüs takip mobil uygulaması.
 
-> **Durum:** Aşama 1 — Kapsam, fonksiyonel gereksinimler (`FG1–FG12`), gerçek krokiye dayalı 6 ekran taslağı ve gezinme diyagramı hazır. Flutter kaynak kodu geliştirme aşamasına (Faz 0) geçiliyor.
+> **Durum:** Aşama 1 — Kapsam, fonksiyonel gereksinimler (`FG1–FG13`), gerçek krokiye dayalı 6 ekran taslağı ve gezinme diyagramı hazır. Flutter kaynak kodu geliştirme aşamasına (Faz 0) geçiliyor.
 
 ---
 
@@ -47,10 +47,11 @@ NÖHÜ Merkez Yerleşkesi'nde **Kampüse Giriş (Yeşil Hat)** ve **Kampüsten �
 - `C-08` Mühendislik Fakültesi Durağı
 - `C-09` Kampüs Çıkış Durağı
 
-### Öne Çıkan İşlevler (`FG1` – `FG12`)
+### Öne Çıkan İşlevler (`FG1` – `FG13`)
 - **En Yakın ve Diğer Tüm Otobüslerin Varış Tahmini:** Her durakta en yakın araç vurgulu, diğer tüm aktif otobüsler sıralı dakika listesiyle gösterilir.
 - **Doluluk Oranı Göstergesi:** Yüzde (%) ve renk kodu (`%0–40` Rahat / Yeşil, `%41–75` Orta / Turuncu, `%76–100` Yoğun / Kırmızı).
 - **Kampüse Giren & Çıkan Otobüs Analizi (`FG12`):** 3. sekmede yön bazlı aktif araç sayısı, kapılara en yakın/sonraki araç dakikaları, ortalama doluluk ve pik saat bekleme önerisi.
+- **GPS Konum İzni & En Yakın Durak Analizi (`FG13`):** Kullanıcıdan GPS konum izni (`geolocator`) alınarak en yakın kampüs durağı otomatik bulunur, yürüyüş mesafesi hesaplanır ve o durağın otobüs/doluluk analizi öne çıkarılır (izin verilmezse manuel seçim çalışır).
 - **Kart Para Yükleme Noktası:** Tek fiziksel nokta olan **Eğitim Fakültesi (`C-05`)** haritada mor `TL` piniyle gösterilir; çevrimiçi alternatif olarak **Kentkart Mobil** bilgisi sunulur.
 - **Arama, Filtreleme & Favoriler:** Giriş/Çıkış/Dolum filtreleri, favori duraklar ve form doğrulamalı kişisel zamanlama notları (SQLite kalıcılığı).
 - **Hava Durumu, Tema & Duyurular:** Open-Meteo anlık hava durumu, Açık/Koyu tema & simülasyon hızı (`1x / 2x`, SharedPreferences) ve kampüs ulaşım duyuruları.
@@ -69,6 +70,7 @@ NÖHÜ Merkez Yerleşkesi'nde **Kampüse Giriş (Yeşil Hat)** ve **Kampüsten �
 - **Durum Yönetimi:** `provider`
 - **Ağ İletişimi & REST API:** `http`, MockAPI.io / Supabase REST + **Open-Meteo API**
 - **Yerel Veri Depolama:** `sqflite` + `path` (SQLite) ve `shared_preferences`
+- **Konum Servisi:** `geolocator` (GPS konum izni ve en yakın durak mesafe analizi)
 - **Yardımcı Paketler:** `intl` (Türkçe tarih/saat biçimlendirme)
 
 ## 6. Kurulum ve Çalıştırma Adımları
