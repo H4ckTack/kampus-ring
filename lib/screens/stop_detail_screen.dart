@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../data/mock_data.dart';
 import '../models/bus_stop.dart';
+import '../theme/app_theme.dart';
 import '../widgets/bus_eta_card.dart';
 
-/// 5. Durak Detay & Tüm Otobüs Tahminleri Ekranı (Faz 0 iskeleti).
+/// 5. Durak Detay & Tüm Otobüs Tahminleri Ekranı.
 class StopDetailScreen extends StatelessWidget {
   final BusStop stop;
   final AppState appState;
@@ -17,41 +18,456 @@ class StopDetailScreen extends StatelessWidget {
     required this.appState,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final sortedBuses = MockData.busesSortedForStop(stop.id);
-    final isFav = appState.isFavorite(stop.id);
+  Future<void> _openQuickNoteModal(BuildContext context) async {
+    final formKey = GlobalKey<FormState>();
+    final timeCtrl = TextEditingController(text: '16:15');
+    final noteCtrl = TextEditingController();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(stop.name),
-        actions: [
-          IconButton(
-            tooltip: isFav ? 'Favoriden çıkar' : 'Favoriye ekle',
-            icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
-            onPressed: () => appState.toggleFavorite(stop.id),
-          ),
-        ],
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Card(
-            child: ListTile(
-              title: Text('${stop.code} • ${stop.direction.label}'),
-              subtitle: Text(stop.subtitle),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            4,
+            18,
+            MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Zamanlama Notu Ekle',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${stop.code} • ${stop.name}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.mutedText,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: timeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Hedef Biniş Saati (örn. 08:15)',
+                    prefixIcon: Icon(Icons.access_time_rounded),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Lütfen bir saat girin.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: noteCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Notunuz',
+                    hintText: 'Örn. 102 yoğunsa sonraki 103 aracını bekle.',
+                    prefixIcon: Icon(Icons.edit_note_rounded),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().length < 5) {
+                      return 'Lütfen en az 5 karakterlik bir not yazın.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.teal,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    onPressed: () {
+                      if (!formKey.currentState!.validate()) return;
+                      appState.addNote(
+                        stopId: stop.id,
+                        targetTime: timeCtrl.text.trim(),
+                        note: noteCtrl.text.trim(),
+                      );
+                      Navigator.of(ctx).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Zamanlama notu kaydedildi.'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Notu Kaydet',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          ...sortedBuses.asMap().entries.map(
-                (entry) => BusEtaCard(
-                  vehicle: entry.value,
-                  stopId: stop.id,
-                  highlighted: entry.key == 0,
+        );
+      },
+    );
+
+    timeCtrl.dispose();
+    noteCtrl.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final sortedBuses = MockData.busesSortedForStop(stop.id);
+        final nearestBus = sortedBuses.first;
+        final otherBuses = sortedBuses.skip(1).toList();
+        final isFav = appState.isFavorite(stop.id);
+        final distFromUser = MockData.distanceMetersFromUser(stop);
+        final stopNotes =
+            appState.notes.where((n) => n.stopId == stop.id).toList();
+        final dirColor = stop.direction == StopDirection.entry
+            ? AppColors.entryGreen
+            : stop.direction == StopDirection.exit
+                ? AppColors.exitMaroon
+                : AppColors.navy;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  stop.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  'Durak ${stop.code} • ${stop.direction.label}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                tooltip: isFav ? 'Favoriden çıkar' : 'Favoriye ekle',
+                icon: Icon(
+                  isFav
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: isFav ? const Color(0xFFFCA5A5) : Colors.white,
+                ),
+                onPressed: () => appState.toggleFavorite(stop.id),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: [
+              // Durak bilgi & konum kartı
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: dirColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${stop.code} • ${stop.direction.label}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: dirColor,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${MockData.weatherTempText} ${MockData.weatherDescText}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.teal,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(stop.subtitle, style: const TextStyle(fontSize: 13)),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Konum: ${stop.lat.toStringAsFixed(5)}° K, ${stop.lng.toStringAsFixed(5)}° D'
+                        '${appState.gpsPermissionGranted ? " • Sizden $distFromUser m (~${MockData.walkingMinutes(distFromUser)} dk)" : ""}',
+                        style: const TextStyle(
+                          fontSize: 11.2,
+                          color: AppColors.mutedText,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: () {
+                          appState.focusStopOnMap(
+                            MockData.educationTopUpPoint.stopId,
+                          );
+                          Navigator.of(context).pop();
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.dolumPurpleBg,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.credit_card_rounded,
+                                size: 17,
+                                color: AppColors.dolumPurple,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  stop.hasTopUpPoint
+                                      ? 'Bu durakta fiziksel Kart Dolum Noktası bulunur.'
+                                      : 'Tek Dolum Noktası: Eğitim Fak. (C-05 • ~${stop.distanceToTopUpMeters} m)',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.dolumPurple,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 12,
+                                color: AppColors.dolumPurple,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-        ],
-      ),
+
+              const SizedBox(height: 12),
+
+              // En yakın otobüs vurgulu kart
+              BusEtaCard(
+                vehicle: nearestBus,
+                stopId: stop.id,
+                highlighted: true,
+              ),
+
+              const SizedBox(height: 16),
+
+              // Diğer tüm otobüslerin tahmini varış süreleri
+              Row(
+                children: [
+                  const Text(
+                    'Diğer Tüm Otobüslerin Tahmini Varış Süreleri',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${otherBuses.length} araç',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.mutedText,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ...otherBuses.map(
+                (bus) => BusEtaCard(vehicle: bus, stopId: stop.id),
+              ),
+
+              const SizedBox(height: 6),
+
+              // Doluluk renk açıklaması
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.navy.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Doluluk Rehberi:  ',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      _GuideDot(
+                        color: AppColors.occupancyLow,
+                        text: '%0–40 Rahat',
+                      ),
+                      SizedBox(width: 10),
+                      _GuideDot(
+                        color: AppColors.occupancyMid,
+                        text: '%41–75 Orta',
+                      ),
+                      SizedBox(width: 10),
+                      _GuideDot(
+                        color: AppColors.occupancyHigh,
+                        text: '%76–100 Yoğun',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Kayıtlı zamanlama notları
+              if (stopNotes.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text(
+                  'Bu Durak İçin Zamanlama Notlarınız',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                ...stopNotes.map(
+                  (n) => Card(
+                    margin: const EdgeInsets.only(bottom: 7),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.alarm_rounded,
+                        color: AppColors.occupancyMid,
+                      ),
+                      title: Text(
+                        n.note,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text('Hedef saat: ${n.targetTime}'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () => appState.deleteNote(n.id),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 16),
+
+              // Alt aksiyon butonları
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.teal,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        appState.focusStopOnMap(stop.id);
+                        Navigator.of(context).pop();
+                      },
+                      icon: const Icon(Icons.map_rounded, size: 18),
+                      label: const Text(
+                        'Haritada Göster',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.dolumPurple,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => _openQuickNoteModal(context),
+                      icon: const Icon(Icons.add_alarm_rounded, size: 18),
+                      label: const Text(
+                        'Not Ekle',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GuideDot extends StatelessWidget {
+  final Color color;
+  final String text;
+
+  const _GuideDot({required this.color, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 }
