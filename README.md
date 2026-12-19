@@ -70,6 +70,7 @@ NÖHÜ Merkez Yerleşkesi'nde **Kampüse Giriş (Yeşil Hat)** ve **Kampüsten �
 - **Durum Yönetimi:** `provider`
 - **Ağ İletişimi & REST API:** `http`, MockAPI.io / Supabase REST + **Open-Meteo API**
 - **Yerel Veri Depolama:** `sqflite` + `path` (SQLite) ve `shared_preferences`
+- **Harita Katmanı:** `flutter_map` + `latlong2` (gerçekçi OpenStreetMap kampüs haritası + şematik kroki görünümü)
 - **Konum Servisi:** `geolocator` (GPS konum izni ve en yakın durak mesafe analizi)
 - **Yardımcı Paketler:** `intl` (Türkçe tarih/saat biçimlendirme)
 
