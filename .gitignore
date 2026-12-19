@@ -1,0 +1,48 @@
+# Ekip ici ve teslim Word dokumanlari (Canvas'a yuklenir, GitHub'a atilmaz)
+rapor.docx
+*.docx
+~$*.docx
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.dart.js
+*.info.json
+*.js.deps
+*.js.map
+
+# IDE & Editor
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Android / iOS / Platform
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+
+# Gizli bilgiler & ortam dosyalari
+.env
+.env.*
+secrets.json
+
+# Isletim sistemi dosyalari
+.DS_Store
+Thumbs.db
+desktop.ini
