@@ -135,7 +135,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
 
   void _centerCampus() {
     try {
-      _mapController.move(MockData.campusCenter, 15.2);
+      _mapController.move(MockData.campusCenter, 14.8);
     } catch (_) {}
   }
 
@@ -292,7 +292,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
       mapController: _mapController,
       options: const MapOptions(
         initialCenter: MockData.campusCenter,
-        initialZoom: 15.2,
+        initialZoom: 14.8,
         minZoom: 13.5,
         maxZoom: 18.0,
       ),
@@ -303,30 +303,38 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
           maxNativeZoom: 19,
         ),
 
-        // Güzergâh çizgileri (beyaz dış kontur + hat rengi)
+        // Güzergâh çizgileri (beyaz dış kontur + zarif gerçek çift şerit hat rengi)
         PolylineLayer(
           polylines: [
             if (showEntry) ...[
               Polyline(
                 points: MockData.entryRouteLatLngs,
-                strokeWidth: 7.5,
-                color: Colors.white.withValues(alpha: 0.9),
+                strokeWidth: 5.5,
+                strokeCap: StrokeCap.round,
+                strokeJoin: StrokeJoin.round,
+                color: Colors.white.withValues(alpha: 0.92),
               ),
               Polyline(
                 points: MockData.entryRouteLatLngs,
-                strokeWidth: 4.5,
+                strokeWidth: 3.4,
+                strokeCap: StrokeCap.round,
+                strokeJoin: StrokeJoin.round,
                 color: AppColors.entryGreen,
               ),
             ],
             if (showExit) ...[
               Polyline(
                 points: MockData.exitRouteLatLngs,
-                strokeWidth: 7.5,
-                color: Colors.white.withValues(alpha: 0.9),
+                strokeWidth: 5.5,
+                strokeCap: StrokeCap.round,
+                strokeJoin: StrokeJoin.round,
+                color: Colors.white.withValues(alpha: 0.92),
               ),
               Polyline(
                 points: MockData.exitRouteLatLngs,
-                strokeWidth: 4.5,
+                strokeWidth: 3.4,
+                strokeCap: StrokeCap.round,
+                strokeJoin: StrokeJoin.round,
                 color: AppColors.exitMaroon,
               ),
             ],
@@ -336,7 +344,8 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                   const LatLng(MockData.mockUserLat, MockData.mockUserLng),
                   LatLng(nearest.lat, nearest.lng),
                 ],
-                strokeWidth: 3.0,
+                strokeWidth: 2.6,
+                strokeCap: StrokeCap.round,
                 color: const Color(0xFF2563EB),
                 pattern: const StrokePattern.dotted(spacingFactor: 1.8),
               ),
@@ -361,20 +370,20 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
         // Durak, Eğitim Dolum, GPS ve Otobüs marker'ları
         MarkerLayer(
           markers: [
-            // 16 durak pini
+            // 16 durak pini (kompakt, yol isimlerini kapatmayan tasarım)
             ..._visibleStops.map((stop) {
               final isSelected = stop.id == widget.selectedStopId;
               final color = _stopColor(stop);
               final size = stop.hasTopUpPoint
-                  ? 34.0
+                  ? 28.0
                   : isSelected
-                      ? 30.0
-                      : 20.0;
+                      ? 24.0
+                      : 15.0;
 
               return Marker(
                 point: LatLng(stop.lat, stop.lng),
-                width: isSelected ? 120 : size + 8,
-                height: isSelected ? 54 : size + 8,
+                width: isSelected ? 104 : size + 6,
+                height: isSelected ? 46 : size + 6,
                 alignment: Alignment.center,
                 child: GestureDetector(
                   onTap: () => widget.onStopSelected(stop),
@@ -385,16 +394,16 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                         Container(
                           margin: const EdgeInsets.only(bottom: 2),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+                            horizontal: 5,
+                            vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.navy,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(7),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.2),
-                                blurRadius: 4,
+                                blurRadius: 3,
                               ),
                             ],
                           ),
@@ -402,7 +411,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                             stop.code,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 9.5,
+                              fontSize: 8.8,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -419,13 +428,13 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isSelected ? Colors.white : color,
-                            width: isSelected ? 3 : 2.5,
+                            width: isSelected ? 2.4 : 2.0,
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.22),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
                             ),
                           ],
                         ),
@@ -435,7 +444,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                                   'TL',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 10,
+                                    fontSize: 8.8,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 )
@@ -443,13 +452,13 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                                   ? const Icon(
                                       Icons.place_rounded,
                                       color: Colors.white,
-                                      size: 16,
+                                      size: 13,
                                     )
                                   : stop.direction == StopDirection.hub
                                       ? const Icon(
                                           Icons.hub_rounded,
                                           color: AppColors.navy,
-                                          size: 11,
+                                          size: 9,
                                         )
                                       : null,
                         ),
@@ -481,31 +490,31 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                 ),
               ),
 
-            // Simüle edilen canlı otobüsler
+            // Simüle edilen canlı otobüsler (kompakt rozetler)
             ..._visibleVehicles.map((bus) {
               final bg = AppColors.occupancyColor(bus.occupancyPercent);
               return Marker(
                 point: LatLng(bus.lat, bus.lng),
-                width: 56,
-                height: 28,
+                width: 48,
+                height: 24,
                 child: GestureDetector(
                   onTap: () => widget.onStopSelected(
                     MockData.stopById(bus.currentStopId),
                   ),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
+                      horizontal: 5,
+                      vertical: 2,
                     ),
                     decoration: BoxDecoration(
                       color: bg,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white, width: 2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white, width: 1.6),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
+                          color: Colors.black.withValues(alpha: 0.26),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1.5),
                         ),
                       ],
                     ),
@@ -515,7 +524,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                       children: [
                         const Icon(
                           Icons.directions_bus_rounded,
-                          size: 13,
+                          size: 11,
                           color: Colors.white,
                         ),
                         const SizedBox(width: 2),
@@ -523,7 +532,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                           bus.code.replaceAll('Ring-', ''),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
+                            fontSize: 9.2,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
