@@ -21,7 +21,7 @@ Uygulama yalnızca NÖHÜ Merkez Yerleşke kapsamındadır ve statik bir saat ta
 | Üye | Öğrenci No | GitHub Hesabı | Sorumluluk Alanı |
 | --- | --- | --- | --- |
 | **Zekeriya Hekimhan** | `242601032` | [@H4ckTack](https://github.com/H4ckTack) | Çekirdek UI, Harita & Simülasyon, Giriş/Çıkış Analizi, REST API & Durum Yönetimi |
-| **Ertuğrul Sarı** | `240508026` | `[GitHub Linki Eklenecek]` | Arama & Filtreleme, Dolum Noktaları, Favoriler & Notlar, Ayarlar, Taslaklar, SQLite & SharedPreferences |
+| **Ertuğrul Sarı** | `240508026` | [@Rainbow23ss](https://github.com/Rainbow23ss) | Arama & Filtreleme, Dolum Noktaları, Favoriler & Notlar, Ayarlar, Taslaklar, SQLite & SharedPreferences |
 
 *Testler, hata düzeltme, GitHub Pull Request birleştirme ve dokümantasyon her iki grup üyesinin ortak sorumluluğundadır.*
 
