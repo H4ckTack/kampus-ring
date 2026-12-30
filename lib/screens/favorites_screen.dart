@@ -1,13 +1,16 @@
 // Sahip: Ertuğrul Sarı (@Rainbow23ss) — Branch: feat/ertugrul-duraklar-favoriler
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/app_state.dart';
 import '../data/mock_data.dart';
 import '../models/bus_stop.dart';
 import '../models/favorite_note.dart';
+import '../providers/transit_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/stop_list_card.dart';
+import '../widgets/transit_status_banner.dart';
 import 'stop_detail_screen.dart';
 
 /// 4. Favorilerim & Zamanlama Notları Ekranı.
@@ -15,6 +18,11 @@ class FavoritesScreen extends StatelessWidget {
   final AppState appState;
 
   const FavoritesScreen({super.key, required this.appState});
+
+  /// Canlı durak listesi; API'ye ulaşılamadıysa favori ve notlar görünür kalsın
+  /// diye yerleşik durak listesi (araç bilgisi olmadan) kullanılır.
+  static List<BusStop> _stopsFrom(TransitProvider transit) =>
+      transit.hasData ? transit.stops : MockData.stops;
 
   void _openStop(BuildContext context, BusStop stop) {
     Navigator.of(context).push(
@@ -34,6 +42,7 @@ class FavoritesScreen extends StatelessWidget {
       showDragHandle: true,
       useSafeArea: true,
       builder: (_) => NoteFormSheet(
+        stops: _stopsFrom(context.read<TransitProvider>()),
         initialNote: note,
         favoriteStopIds: appState.favoriteStopIds,
         defaultStopId: appState.defaultStopId,
@@ -116,13 +125,16 @@ class FavoritesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final transit = context.watch<TransitProvider>();
+
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        final favStops = MockData.stops
-            .where((stop) => appState.isFavorite(stop.id))
-            .toList()
-          ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+        final favStops =
+            _stopsFrom(transit)
+                .where((stop) => appState.isFavorite(stop.id))
+                .toList()
+              ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
         final notes = List<FavoriteNote>.from(appState.notes)
           ..sort((a, b) => a.targetTime.compareTo(b.targetTime));
         final isEmpty = favStops.isEmpty && notes.isEmpty;
@@ -144,57 +156,68 @@ class FavoritesScreen extends StatelessWidget {
                       'aşağıdaki butonla ilk zamanlama notunu oluşturabilirsiniz.',
                   accentColor: AppColors.exitMaroon,
                 )
-              : ListView(
-                  padding: const EdgeInsets.only(top: 8, bottom: 96),
-                  children: [
-                    _SectionHeader(
-                      icon: Icons.favorite,
-                      title: 'Favori Duraklar',
-                      count: favStops.length,
-                    ),
-                    if (favStops.isEmpty)
-                      const _InlineHint(
-                        text: 'Favori durak yok. Duraklar sekmesinden kalp '
-                            'simgesine dokunarak ekleyebilirsiniz.',
-                      )
-                    else
-                      ...favStops.map(
-                        (stop) => StopListCard(
-                          key: ValueKey('fav_${stop.id}'),
-                          stop: stop,
-                          isFavorite: true,
-                          isDefault: appState.defaultStopId == stop.id,
-                          onFavoriteToggle: () =>
-                              appState.toggleFavorite(stop.id),
-                          onTap: () => _openStop(context, stop),
-                        ),
+              : RefreshIndicator(
+                  onRefresh: () => transit.loadAll(isRefresh: true),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 8, bottom: 96),
+                    children: [
+                      TransitStatusBanner(transit: transit),
+                      _SectionHeader(
+                        icon: Icons.favorite,
+                        title: 'Favori Duraklar',
+                        count: favStops.length,
                       ),
-                    const SizedBox(height: 12),
-                    _SectionHeader(
-                      icon: Icons.schedule,
-                      title: 'Zamanlama Notları',
-                      count: notes.length,
-                    ),
-                    if (notes.isEmpty)
-                      const _InlineHint(
-                        text: 'Henüz not yok. "Not Ekle" ile biniş saatinizi '
-                            've hatırlatmanızı kaydedin.',
-                      )
-                    else
-                      ...notes.map(
-                        (note) => _NoteCard(
-                          key: ValueKey('note_${note.id}'),
-                          note: note,
-                          onEdit: () => _openNoteForm(context, note: note),
-                          onDelete: () => _confirmDelete(context, note),
-                          onDismissed: () => _deleteWithUndo(context, note),
-                          onOpenStop: () => _openStop(
-                            context,
-                            MockData.stopById(note.stopId),
+                      if (favStops.isEmpty)
+                        const _InlineHint(
+                          text:
+                              'Favori durak yok. Duraklar sekmesinden kalp '
+                              'simgesine dokunarak ekleyebilirsiniz.',
+                        )
+                      else
+                        ...favStops.map(
+                          (stop) => StopListCard(
+                            key: ValueKey('fav_${stop.id}'),
+                            stop: stop,
+                            nearestVehicle: transit
+                                .busesSortedForStop(stop.id)
+                                .firstOrNull,
+                            isFavorite: true,
+                            isDefault: appState.defaultStopId == stop.id,
+                            onFavoriteToggle: () =>
+                                appState.toggleFavorite(stop.id),
+                            onTap: () => _openStop(context, stop),
                           ),
                         ),
+                      const SizedBox(height: 12),
+                      _SectionHeader(
+                        icon: Icons.schedule,
+                        title: 'Zamanlama Notları',
+                        count: notes.length,
                       ),
-                  ],
+                      if (notes.isEmpty)
+                        const _InlineHint(
+                          text:
+                              'Henüz not yok. "Not Ekle" ile biniş saatinizi '
+                              've hatırlatmanızı kaydedin.',
+                        )
+                      else
+                        ...notes.map(
+                          (note) => _NoteCard(
+                            key: ValueKey('note_${note.id}'),
+                            note: note,
+                            stop: transit.stopById(note.stopId),
+                            onEdit: () => _openNoteForm(context, note: note),
+                            onDelete: () => _confirmDelete(context, note),
+                            onDismissed: () => _deleteWithUndo(context, note),
+                            onOpenStop: () => _openStop(
+                              context,
+                              transit.stopById(note.stopId),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
         );
       },
@@ -276,6 +299,7 @@ class _InlineHint extends StatelessWidget {
 
 class _NoteCard extends StatelessWidget {
   final FavoriteNote note;
+  final BusStop stop;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onDismissed;
@@ -284,6 +308,7 @@ class _NoteCard extends StatelessWidget {
   const _NoteCard({
     super.key,
     required this.note,
+    required this.stop,
     required this.onEdit,
     required this.onDelete,
     required this.onDismissed,
@@ -295,7 +320,6 @@ class _NoteCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final muted = isDark ? Colors.white70 : AppColors.mutedText;
-    final stop = MockData.stopById(note.stopId);
     final accent = StopListCard.accentFor(stop);
 
     return Padding(
@@ -394,8 +418,9 @@ class _NoteCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           stop.direction.label,
-                          style:
-                              theme.textTheme.bodySmall?.copyWith(color: muted),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
+                          ),
                         ),
                       ],
                     ),
@@ -450,12 +475,14 @@ class _NoteFormResult {
 
 /// Not ekleme / düzenleme formu (form doğrulamalı alt sayfa).
 class NoteFormSheet extends StatefulWidget {
+  final List<BusStop> stops;
   final FavoriteNote? initialNote;
   final Set<String> favoriteStopIds;
   final String defaultStopId;
 
   const NoteFormSheet({
     super.key,
+    required this.stops,
     this.initialNote,
     required this.favoriteStopIds,
     required this.defaultStopId,
@@ -482,10 +509,15 @@ class _NoteFormSheetState extends State<NoteFormSheet> {
     final initial = widget.initialNote;
     _timeController = TextEditingController(text: initial?.targetTime ?? '');
     _noteController = TextEditingController(text: initial?.note ?? '');
-    _stopId = initial?.stopId ??
+    _stopId =
+        initial?.stopId ??
         (widget.favoriteStopIds.isNotEmpty
             ? widget.favoriteStopIds.first
             : widget.defaultStopId);
+    // Dropdown, listede olmayan bir değeri kabul etmez.
+    if (!widget.stops.any((stop) => stop.id == _stopId)) {
+      _stopId = widget.stops.first.id;
+    }
   }
 
   @override
@@ -498,7 +530,7 @@ class _NoteFormSheetState extends State<NoteFormSheet> {
   List<BusStop> get _orderedStops {
     final favs = <BusStop>[];
     final others = <BusStop>[];
-    for (final stop in MockData.stops) {
+    for (final stop in widget.stops) {
       (widget.favoriteStopIds.contains(stop.id) ? favs : others).add(stop);
     }
     return [...favs, ...others];
@@ -533,7 +565,9 @@ class _NoteFormSheetState extends State<NoteFormSheet> {
   String? _validateTime(String? value) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return 'Lütfen hedef saati girin.';
-    if (!_timePattern.hasMatch(v)) return 'Saat SS:DD biçiminde olmalı (ör. 08:10).';
+    if (!_timePattern.hasMatch(v)) {
+      return 'Saat SS:DD biçiminde olmalı (ör. 08:10).';
+    }
     return null;
   }
 
