@@ -30,7 +30,13 @@ class KampusApiService {
         baseUrl = baseUrl ?? defaultBaseUrl;
 
   Future<dynamic> _getJson(String endpoint, String resourceLabel) async {
-    final uri = Uri.parse('$baseUrl/$endpoint');
+    final baseUri = Uri.parse('$baseUrl/$endpoint');
+    final uri = baseUri.replace(
+      queryParameters: {
+        ...baseUri.queryParameters,
+        't': DateTime.now().millisecondsSinceEpoch.toString(),
+      },
+    );
     http.Response response;
     try {
       response = await _client

@@ -201,12 +201,12 @@
     "name": "Mühendislik Fakültesi Durağı",
     "subtitle": "Mühendislik Fakültesi önü — G-02 sağ çaprazı",
     "direction": "exit",
-    "lat": 37.94206,
-    "lng": 34.62099,
+    "lat": 37.94194,
+    "lng": 34.62078,
     "mapX": 0.58,
     "mapY": 0.24,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 679,
+    "distanceToTopUpMeters": 661,
     "orderIndex": 15
   },
   {
