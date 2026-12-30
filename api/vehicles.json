@@ -60,10 +60,10 @@
     "code": "Ring-103",
     "direction": "exit",
     "currentStopId": "c04",
-    "lat": 37.93793,
-    "lng": 34.62329,
+    "lat": 37.93692,
+    "lng": 34.62214,
     "occupancyPercent": 58,
-    "statusNote": "U-dönüşünden Merkez Kütüphane (C-04) yönüne dönüyor",
+    "statusNote": "Kısa U-dönüşünden Merkez Kütüphane (C-04) yönüne dönüyor",
     "etaByStopId": {
       "g01": 10,
       "g02": 11,

@@ -1,4 +1,4 @@
-// Sahip: Zekeriya Hekimhan (@H4ckTack) — Branch: feat/zekeriya-asama2-api-harita
+// Sahip: Zekeriya Hekimhan (@H4ckTack) — Branch: main
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -18,11 +18,31 @@ import '../services/weather_service.dart';
 /// Asenkron REST API ekranlarının 4 temel durumu (+ başlangıç).
 enum LoadStatus { initial, loading, success, empty, error }
 
-/// REST API verilerini, Open-Meteo hava durumunu ve canlı otobüs simülasyonunu
-/// uygulama genelinde yöneten ortak `ChangeNotifier` sınıfı.
+class _BusMotionState {
+  double distanceMeters; // Kapalı halka üzerindeki metre konumu
+  double dwellRemainingSeconds;
+  String? dwellingStopId;
+  String? lastEvaluatedStopId;
+  int passCounter;
+
+  _BusMotionState({
+    required this.distanceMeters,
+    this.passCounter = 0,
+  })  : dwellRemainingSeconds = 0,
+        dwellingStopId = null,
+        lastEvaluatedStopId = null;
+}
+
+/// REST API verilerini, Open-Meteo hava durumunu ve gerçekçi/akıcı
+/// (ışınlanmayan, yoğunluğa göre duraklarda bekleyen) otobüs simülasyonunu yönetir.
 class TransitProvider extends ChangeNotifier {
   final KampusApiService _apiService;
   final WeatherService _weatherService;
+
+  static const int _tickMs = 120; // Akıcı hareket için ~8.3 kare/sn
+  static const double _baseSpeedMps = 11.0; // 1x hızda ~40 km/s kampüs içi ortalama
+  static const double _etaSpeedMps = 6.5; // Durak beklemeleri dahil efektif hız (ETA için)
+  static const Set<String> _majorStopIds = {'m00', 'c05', 'c08', 'g01'};
 
   LoadStatus _status = LoadStatus.initial;
   List<BusStop> _stops = const [];
@@ -39,14 +59,23 @@ class TransitProvider extends ChangeNotifier {
 
   Timer? _simulationTimer;
   int _simTickCount = 0;
-  final Map<String, int> _routeCursorByVehicleId = {};
   bool _disposed = false;
+
+  // Kapalı halka geometrisi (Yeşil Giriş + Bordo Çıkış)
+  late final List<LatLng> _loopPoints;
+  late final List<double> _loopCumMeters;
+  late final double _entryEndMeters;
+  late final double _totalLoopMeters;
+  final Map<String, double> _stopLoopMeters = {};
+  final Map<String, _BusMotionState> _motionByVehicleId = {};
 
   TransitProvider({
     KampusApiService? apiService,
     WeatherService? weatherService,
   })  : _apiService = apiService ?? KampusApiService(),
-        _weatherService = weatherService ?? WeatherService();
+        _weatherService = weatherService ?? WeatherService() {
+    _buildLoopGeometry();
+  }
 
   LoadStatus get status => _status;
   List<BusStop> get stops => List.unmodifiable(_stops);
@@ -64,6 +93,108 @@ class TransitProvider extends ChangeNotifier {
   void _safeNotify() {
     if (!_disposed) {
       notifyListeners();
+    }
+  }
+
+  void _buildLoopGeometry() {
+    final entry = MockData.entryRouteLatLngs;
+    final exit = MockData.exitRouteLatLngs;
+
+    _loopPoints = [...entry, ...exit];
+    _loopCumMeters = [0.0];
+    double acc = 0.0;
+    for (var i = 1; i < _loopPoints.length; i++) {
+      acc += _exactMeters(_loopPoints[i - 1], _loopPoints[i]);
+      _loopCumMeters.add(acc);
+    }
+    _entryEndMeters = _loopCumMeters[entry.length - 1];
+    // Döngünün kapanış segmenti (Çıkış kapısından tekrar giriş kapısına)
+    final closeSeg = _exactMeters(_loopPoints.last, _loopPoints.first);
+    _loopPoints.add(_loopPoints.first);
+    acc += closeSeg;
+    _loopCumMeters.add(acc);
+    _totalLoopMeters = acc;
+  }
+
+  double _exactMeters(LatLng a, LatLng b) {
+    const r = 6371000.0;
+    final p1 = a.latitude * math.pi / 180.0;
+    final p2 = b.latitude * math.pi / 180.0;
+    final dp = (b.latitude - a.latitude) * math.pi / 180.0;
+    final dl = (b.longitude - a.longitude) * math.pi / 180.0;
+    final s = math.sin(dp / 2) * math.sin(dp / 2) +
+        math.cos(p1) * math.cos(p2) * math.sin(dl / 2) * math.sin(dl / 2);
+    return 2 * r * math.atan2(math.sqrt(s), math.sqrt(1 - s));
+  }
+
+  LatLng _pointAtLoopDistance(double meters) {
+    final d = _wrapLoop(meters);
+    for (var i = 1; i < _loopCumMeters.length; i++) {
+      if (d <= _loopCumMeters[i]) {
+        final segStart = _loopCumMeters[i - 1];
+        final segLen = _loopCumMeters[i] - segStart;
+        final t = segLen > 0.001 ? ((d - segStart) / segLen) : 0.0;
+        final p0 = _loopPoints[i - 1];
+        final p1 = _loopPoints[i];
+        return LatLng(
+          p0.latitude + (p1.latitude - p0.latitude) * t,
+          p0.longitude + (p1.longitude - p0.longitude) * t,
+        );
+      }
+    }
+    return _loopPoints.first;
+  }
+
+  double _wrapLoop(double meters) {
+    if (_totalLoopMeters <= 0) return 0;
+    final mod = meters % _totalLoopMeters;
+    return mod < 0 ? mod + _totalLoopMeters : mod;
+  }
+
+  double _forwardDistance(double fromMeters, double toMeters) {
+    final diff = toMeters - fromMeters;
+    return diff >= 0 ? diff : diff + _totalLoopMeters;
+  }
+
+  double _projectToLoop(LatLng target, {required bool preferEntry}) {
+    final startIdx = preferEntry ? 0 : MockData.entryRouteLatLngs.length;
+    final endIdx =
+        preferEntry ? MockData.entryRouteLatLngs.length - 1 : _loopPoints.length - 2;
+    double bestMeters = preferEntry ? 0 : _entryEndMeters;
+    double bestErr = double.infinity;
+    for (var i = startIdx; i <= endIdx; i++) {
+      final err = _exactMeters(target, _loopPoints[i]);
+      if (err < bestErr) {
+        bestErr = err;
+        bestMeters = _loopCumMeters[i];
+      }
+    }
+    return bestMeters;
+  }
+
+  void _indexStopsAndVehicles() {
+    _stopLoopMeters.clear();
+    for (final stop in _stops) {
+      final isEntry = stop.direction == StopDirection.entry;
+      final isHub = stop.direction == StopDirection.hub;
+      final dist = isHub
+          ? _entryEndMeters
+          : _projectToLoop(LatLng(stop.lat, stop.lng), preferEntry: isEntry);
+      _stopLoopMeters[stop.id] = dist;
+    }
+
+    _motionByVehicleId.clear();
+    final total = _vehicles.length;
+    for (var i = 0; i < total; i++) {
+      final v = _vehicles[i];
+      final initialDist = _projectToLoop(
+        LatLng(v.lat, v.lng),
+        preferEntry: v.direction == StopDirection.entry,
+      );
+      _motionByVehicleId[v.id] = _BusMotionState(
+        distanceMeters: initialDist,
+        passCounter: i + 1,
+      );
     }
   }
 
@@ -88,18 +219,13 @@ class TransitProvider extends ChangeNotifier {
         _apiService.fetchAnnouncements(),
       ]);
 
-      final fetchedStops = results[0] as List<BusStop>;
-      final fetchedVehicles = results[1] as List<BusVehicle>;
-      final fetchedTopUp = results[2] as TopUpPoint;
-      final fetchedAnnouncements = results[3] as List<Announcement>;
-
-      _stops = fetchedStops;
-      _vehicles = fetchedVehicles;
-      _topUpPoint = fetchedTopUp;
-      _announcements = fetchedAnnouncements;
+      _stops = results[0] as List<BusStop>;
+      _vehicles = results[1] as List<BusVehicle>;
+      _topUpPoint = results[2] as TopUpPoint;
+      _announcements = results[3] as List<Announcement>;
       _lastUpdated = DateTime.now();
       _errorMessage = null;
-      _initRouteCursors();
+      _indexStopsAndVehicles();
 
       _status = _stops.isEmpty ? LoadStatus.empty : LoadStatus.success;
     } on ApiException catch (e) {
@@ -119,14 +245,11 @@ class TransitProvider extends ChangeNotifier {
       _safeNotify();
     }
 
-    // Hava durumu ayrı istek olarak yürütülür; başarısız olsa da harita/duraklar çalışır.
     await refreshWeather();
   }
 
-  /// Hata sonrası yeniden deneme aksiyonu.
   Future<void> retry() => loadAll(isRefresh: false);
 
-  /// Sadece Open-Meteo hava durumu bilgisini günceller.
   Future<void> refreshWeather() async {
     try {
       _weather = await _weatherService.fetchCampusWeather();
@@ -143,17 +266,13 @@ class TransitProvider extends ChangeNotifier {
     final normalized = speed >= 2.0 ? 2.0 : 1.0;
     if (_simulationSpeed == normalized) return;
     _simulationSpeed = normalized;
-    if (_simulationTimer != null) {
-      startSimulation();
-    }
     _safeNotify();
   }
 
   void startSimulation() {
     _simulationTimer?.cancel();
-    final intervalMs = _simulationSpeed >= 2.0 ? 1500 : 3000;
     _simulationTimer = Timer.periodic(
-      Duration(milliseconds: intervalMs),
+      const Duration(milliseconds: _tickMs),
       (_) => _tickSimulation(),
     );
   }
@@ -163,71 +282,145 @@ class TransitProvider extends ChangeNotifier {
     _simulationTimer = null;
   }
 
-  void _initRouteCursors() {
-    for (final v in _vehicles) {
-      final path = _routeFor(v.direction);
-      if (path.isEmpty) continue;
-      int bestIdx = 0;
-      double bestDist = double.infinity;
-      for (var i = 0; i < path.length; i++) {
-        final p = path[i];
-        final d = (p.latitude - v.lat) * (p.latitude - v.lat) +
-            (p.longitude - v.lng) * (p.longitude - v.lng);
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
-      }
-      _routeCursorByVehicleId[v.id] = bestIdx;
+  /// Yoğunluk ve durak önemine göre dolmuşun durakta durup durmayacağını belirler.
+  bool _shouldStopAt(BusStop stop, BusVehicle vehicle, int passCounter) {
+    if (_majorStopIds.contains(stop.id)) {
+      return true;
     }
+    // Çok yoğun (%88+) araçlar talep düşük ara duraklarda durmadan devam edebilir.
+    if (vehicle.occupancyPercent >= 88 && (passCounter + stop.orderIndex) % 3 != 0) {
+      return false;
+    }
+    // Her durakta durmak yerine deterministik yolcu talebi simülasyonu (~%65 duruş).
+    return (passCounter + stop.orderIndex + vehicle.code.hashCode.abs()) % 3 != 0;
   }
 
-  List<LatLng> _routeFor(StopDirection direction) {
-    return direction == StopDirection.entry
-        ? MockData.entryRouteLatLngs
-        : MockData.exitRouteLatLngs;
+  /// Durakta bekleme süresini doluluk yoğunluğuna göre gerçekçi hesaplar.
+  double _dwellDurationSeconds(int occupancyPercent, bool isMajorStop) {
+    final base = occupancyPercent <= 40
+        ? 1.8
+        : occupancyPercent <= 75
+            ? 3.0
+            : 4.2;
+    return isMajorStop ? base + 0.8 : base;
   }
 
   void _tickSimulation() {
-    if (_disposed || _vehicles.isEmpty || _stops.isEmpty) return;
+    if (_disposed || _vehicles.isEmpty || _stops.isEmpty || _totalLoopMeters <= 0) {
+      return;
+    }
     _simTickCount++;
+    final dtSec = (_tickMs / 1000.0) * _simulationSpeed;
+    final recomputeEta = _simTickCount % 8 == 1;
     final updated = <BusVehicle>[];
 
     for (final v in _vehicles) {
-      final path = _routeFor(v.direction);
-      if (path.isEmpty) {
-        updated.add(v);
-        continue;
-      }
-      final prevIdx = _routeCursorByVehicleId[v.id] ?? 0;
-      final nextIdx = (prevIdx + 1) % path.length;
-      _routeCursorByVehicleId[v.id] = nextIdx;
-      final nextPoint = path[nextIdx];
+      final state = _motionByVehicleId.putIfAbsent(
+        v.id,
+        () => _BusMotionState(
+          distanceMeters: _projectToLoop(
+            LatLng(v.lat, v.lng),
+            preferEntry: v.direction == StopDirection.entry,
+          ),
+        ),
+      );
 
-      // Otobüsün yeni konumuna göre tüm duraklara tahmini dakikayı canlı güncelle.
-      final newEtas = Map<String, int>.from(v.etaByStopId);
-      if (_simTickCount % 4 == 0) {
-        for (final key in newEtas.keys) {
-          final current = newEtas[key] ?? 1;
-          newEtas[key] = current <= 1 ? 18 : current - 1;
+      var nextOcc = v.occupancyPercent;
+      var note = v.statusNote;
+      var curStopId = v.currentStopId;
+      var nextDist = state.distanceMeters;
+
+      if (state.dwellRemainingSeconds > 0) {
+        // Araç durakta yolcu indirip bindiriyor — konumu sabit!
+        state.dwellRemainingSeconds -= dtSec;
+        final stop = state.dwellingStopId != null
+            ? findStopById(state.dwellingStopId!)
+            : null;
+        if (stop != null) {
+          curStopId = stop.id;
+          note = '${stop.name} (${stop.code}) durağında yolcu alıyor';
+        }
+        if (state.dwellRemainingSeconds <= 0) {
+          state.dwellRemainingSeconds = 0;
+          state.dwellingStopId = null;
+          // Durak çıkışında gerçekçi yolcu iniş/biniş değişimi
+          final change = (((state.passCounter + v.code.hashCode.abs()) % 11) - 4);
+          nextOcc = (v.occupancyPercent + change).clamp(15, 94);
+          note = stop != null
+              ? '${stop.name} (${stop.code}) durağından ayrıldı'
+              : note;
+        }
+      } else {
+        // Kesintisiz doğrusal ilerleme (ışınlanma yok!)
+        final step = _baseSpeedMps * dtSec;
+        final candidateDist = _wrapLoop(state.distanceMeters + step);
+        nextDist = candidateDist;
+
+        // Geçilen durak var mı? (yalnızca kendi segmentindeki duraklar)
+        BusStop? hitStop;
+        double hitDist = 0;
+        for (final s in _stops) {
+          final sd = _stopLoopMeters[s.id];
+          if (sd == null) continue;
+          final before = _forwardDistance(state.distanceMeters, sd);
+          if (before > 0.0 && before <= step + 1.5 && state.lastEvaluatedStopId != s.id) {
+            hitStop = s;
+            hitDist = sd;
+            break;
+          }
+        }
+
+        if (hitStop != null) {
+          state.lastEvaluatedStopId = hitStop.id;
+          state.passCounter++;
+          curStopId = hitStop.id;
+          if (_shouldStopAt(hitStop, v, state.passCounter)) {
+            nextDist = hitDist;
+            state.dwellingStopId = hitStop.id;
+            state.dwellRemainingSeconds = _dwellDurationSeconds(
+              v.occupancyPercent,
+              _majorStopIds.contains(hitStop.id),
+            );
+            note = '${hitStop.name} (${hitStop.code}) durağında yolcu alıyor';
+          } else {
+            note = v.occupancyPercent >= 88
+                ? '${hitStop.name} (${hitStop.code}) — yoğun, durmadan geçti'
+                : '${hitStop.name} (${hitStop.code}) — yolcu yok, devam ediyor';
+          }
+        } else {
+          final nearStop = _nearestStopAhead(nextDist);
+          if (nearStop != null && !note.contains('ayrıldı')) {
+            note = '${nearStop.name} (${nearStop.code}) durağına yaklaşıyor';
+          }
         }
       }
 
-      // Doluluk yüzdesinde gerçekçi küçük dalgalanma (±2).
-      final delta = ((_simTickCount + v.code.hashCode) % 5) - 2;
-      final nextOcc = (v.occupancyPercent + (delta == 0 ? 1 : delta)).clamp(12, 95);
+      state.distanceMeters = nextDist;
+      final coord = _pointAtLoopDistance(nextDist);
+      final dir = nextDist <= _entryEndMeters
+          ? StopDirection.entry
+          : StopDirection.exit;
 
-      final nearestStop = _nearestStopToCoord(nextPoint.latitude, nextPoint.longitude);
+      Map<String, int> etas = v.etaByStopId;
+      if (recomputeEta) {
+        etas = <String, int>{};
+        for (final s in _stops) {
+          final sd = _stopLoopMeters[s.id] ?? 0;
+          final remainMeters = _forwardDistance(nextDist, sd);
+          final mins = (remainMeters / _etaSpeedMps / 60.0).ceil();
+          etas[s.id] = mins.clamp(1, 25);
+        }
+      }
+
       updated.add(
         v.copyWith(
-          lat: nextPoint.latitude,
-          lng: nextPoint.longitude,
-          currentStopId: nearestStop?.id ?? v.currentStopId,
+          direction: dir,
+          lat: coord.latitude,
+          lng: coord.longitude,
+          currentStopId: curStopId,
           occupancyPercent: nextOcc,
-          etaByStopId: newEtas,
-          statusNote: nearestStop != null
-              ? '${nearestStop.name} (${nearestStop.code}) çevresinde ilerliyor'
-              : v.statusNote,
+          statusNote: note,
+          etaByStopId: etas,
         ),
       );
     }
@@ -236,15 +429,16 @@ class TransitProvider extends ChangeNotifier {
     _safeNotify();
   }
 
-  BusStop? _nearestStopToCoord(double lat, double lng) {
-    if (_stops.isEmpty) return null;
-    BusStop best = _stops.first;
-    int bestDist = MockData.distanceMeters(lat, lng, best.lat, best.lng);
-    for (final stop in _stops.skip(1)) {
-      final d = MockData.distanceMeters(lat, lng, stop.lat, stop.lng);
-      if (d < bestDist) {
-        bestDist = d;
-        best = stop;
+  BusStop? _nearestStopAhead(double fromMeters) {
+    BusStop? best;
+    double bestRemain = double.infinity;
+    for (final s in _stops) {
+      final sd = _stopLoopMeters[s.id];
+      if (sd == null) continue;
+      final rem = _forwardDistance(fromMeters, sd);
+      if (rem < bestRemain) {
+        bestRemain = rem;
+        best = s;
       }
     }
     return best;

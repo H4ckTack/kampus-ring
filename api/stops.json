@@ -10,7 +10,7 @@
     "mapX": 0.8,
     "mapY": 0.12,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 780,
+    "distanceToTopUpMeters": 983,
     "orderIndex": 1
   },
   {
@@ -24,7 +24,7 @@
     "mapX": 0.5,
     "mapY": 0.12,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 420,
+    "distanceToTopUpMeters": 836,
     "orderIndex": 2
   },
   {
@@ -38,7 +38,7 @@
     "mapX": 0.27,
     "mapY": 0.12,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 350,
+    "distanceToTopUpMeters": 636,
     "orderIndex": 3
   },
   {
@@ -47,12 +47,12 @@
     "name": "Külçek Durağı",
     "subtitle": "Batı çevre yolu durağı",
     "direction": "entry",
-    "lat": 37.93941,
-    "lng": 34.61633,
+    "lat": 37.94025,
+    "lng": 34.6177,
     "mapX": 0.1,
     "mapY": 0.28,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 290,
+    "distanceToTopUpMeters": 457,
     "orderIndex": 4
   },
   {
@@ -66,21 +66,21 @@
     "mapX": 0.1,
     "mapY": 0.48,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 240,
+    "distanceToTopUpMeters": 235,
     "orderIndex": 5
   },
   {
     "id": "g06",
     "code": "G-06",
     "name": "Kız Yurdu Giriş Durağı",
-    "subtitle": "Tenis kortları sapağı — yurtlar girişi",
+    "subtitle": "Tenis kortları sağ kenarı — yurtlar girişi",
     "direction": "entry",
-    "lat": 37.93565,
-    "lng": 34.61917,
+    "lat": 37.93385,
+    "lng": 34.6198,
     "mapX": 0.1,
     "mapY": 0.69,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 380,
+    "distanceToTopUpMeters": 279,
     "orderIndex": 6
   },
   {
@@ -94,7 +94,7 @@
     "mapX": 0.8,
     "mapY": 0.84,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 640,
+    "distanceToTopUpMeters": 392,
     "orderIndex": 7
   },
   {
@@ -108,7 +108,7 @@
     "mapX": 0.5,
     "mapY": 0.86,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 470,
+    "distanceToTopUpMeters": 362,
     "orderIndex": 8
   },
   {
@@ -122,7 +122,7 @@
     "mapX": 0.27,
     "mapY": 0.86,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 390,
+    "distanceToTopUpMeters": 362,
     "orderIndex": 9
   },
   {
@@ -136,7 +136,7 @@
     "mapX": 0.63,
     "mapY": 0.7,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 310,
+    "distanceToTopUpMeters": 275,
     "orderIndex": 10
   },
   {
@@ -150,7 +150,7 @@
     "mapX": 0.39,
     "mapY": 0.58,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 160,
+    "distanceToTopUpMeters": 326,
     "orderIndex": 11
   },
   {
@@ -159,8 +159,8 @@
     "name": "Eğitim Fakültesi Durağı",
     "subtitle": "Kart / bilet para yükleme noktası burada",
     "direction": "exit",
-    "lat": 37.93934,
-    "lng": 34.61643,
+    "lat": 37.93622,
+    "lng": 34.61874,
     "mapX": 0.2,
     "mapY": 0.5,
     "hasTopUpPoint": true,
@@ -170,15 +170,15 @@
   {
     "id": "c06",
     "code": "C-06",
-    "name": "Laboratuvar Durağı",
-    "subtitle": "Merkezi araştırma laboratuvarı çevresi",
+    "name": "Merkezi Araştırma Laboratuvarı Durağı",
+    "subtitle": "Merkezi Araştırma Laboratuvarı önü",
     "direction": "exit",
-    "lat": 37.9404,
-    "lng": 34.6182,
+    "lat": 37.9378,
+    "lng": 34.61701,
     "mapX": 0.2,
     "mapY": 0.36,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 150,
+    "distanceToTopUpMeters": 232,
     "orderIndex": 13
   },
   {
@@ -187,40 +187,40 @@
     "name": "Diş Hekimliği Durağı",
     "subtitle": "Üst iç koridor — Diş Hekimliği Fakültesi",
     "direction": "exit",
-    "lat": 37.94132,
-    "lng": 34.61975,
+    "lat": 37.94085,
+    "lng": 34.61895,
     "mapX": 0.35,
     "mapY": 0.24,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 260,
+    "distanceToTopUpMeters": 515,
     "orderIndex": 14
   },
   {
     "id": "c08",
     "code": "C-08",
     "name": "Mühendislik Fakültesi Durağı",
-    "subtitle": "Üst iç koridor — Mühendislik Fakültesi",
+    "subtitle": "Mühendislik Fakültesi sağ başlangıcı",
     "direction": "exit",
-    "lat": 37.94225,
-    "lng": 34.6213,
+    "lat": 37.94256,
+    "lng": 34.62198,
     "mapX": 0.58,
     "mapY": 0.24,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 320,
+    "distanceToTopUpMeters": 760,
     "orderIndex": 15
   },
   {
     "id": "c09",
     "code": "C-09",
     "name": "Kampüs Çıkış Durağı",
-    "subtitle": "Üst iç koridor sağ — kampüsten çıkış sonu",
+    "subtitle": "Giriş durağı (G-02) karşısı — çıkış koridoru",
     "direction": "exit",
-    "lat": 37.94324,
-    "lng": 34.62392,
+    "lat": 37.94292,
+    "lng": 34.62302,
     "mapX": 0.85,
     "mapY": 0.24,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 590,
+    "distanceToTopUpMeters": 834,
     "orderIndex": 16
   }
 ]
