@@ -1,0 +1,23 @@
+[
+  {
+    "id": "a1",
+    "title": "Vize Haftası Ek Ring Seferleri",
+    "body": "08:00–19:30 saatleri arasında Yeşil (Giriş) ve Bordo (Çıkış) hatlarında ek ring araçları hizmet vermektedir.",
+    "dateLabel": "19 Aralık 2026",
+    "tag": "ÖNEMLİ"
+  },
+  {
+    "id": "a2",
+    "title": "Eğitim Dolum Noktası Bilgisi",
+    "body": "Kampüs içerisindeki tek fiziksel kart/bilet bakiye yükleme noktası Eğitim Fakültesi durağında (C-05) yer almaktadır.",
+    "dateLabel": "18 Aralık 2026",
+    "tag": "DOLUM"
+  },
+  {
+    "id": "a3",
+    "title": "Doluluk Renk Göstergeleri",
+    "body": "Yeşil (%0–40) rahat, turuncu (%41–75) orta ve kırmızı (%76–100) yoğun araçları temsil eder.",
+    "dateLabel": "15 Aralık 2026",
+    "tag": "YENİ"
+  }
+]

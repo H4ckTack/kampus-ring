@@ -31,14 +31,19 @@ class FavoriteNote {
   }
 
   factory FavoriteNote.fromMap(Map<String, dynamic> map) {
+    final rawDate = map['createdAt'] as String?;
     return FavoriteNote(
-      id: map['id'] as String,
-      stopId: map['stopId'] as String,
-      targetTime: map['targetTime'] as String,
-      note: map['note'] as String,
-      createdAt: DateTime.parse(map['createdAt'] as String),
+      id: (map['id'] as String?)?.trim() ?? '',
+      stopId: (map['stopId'] as String?)?.trim() ?? 'c08',
+      targetTime: (map['targetTime'] as String?)?.trim() ?? '08:00',
+      note: (map['note'] as String?)?.trim() ?? '',
+      createdAt: (rawDate != null ? DateTime.tryParse(rawDate) : null) ??
+          DateTime.now(),
     );
   }
+
+  factory FavoriteNote.fromJson(Map<String, dynamic> json) =>
+      FavoriteNote.fromMap(json);
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -47,4 +52,6 @@ class FavoriteNote {
         'note': note,
         'createdAt': createdAt.toIso8601String(),
       };
+
+  Map<String, dynamic> toJson() => toMap();
 }

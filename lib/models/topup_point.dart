@@ -22,14 +22,14 @@ class TopUpPoint {
 
   factory TopUpPoint.fromJson(Map<String, dynamic> json) {
     return TopUpPoint(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      stopId: json['stopId'] as String,
-      locationNote: json['locationNote'] as String,
-      digitalAlternative: json['digitalAlternative'] as String,
-      hoursNote: json['hoursNote'] as String,
-      lat: (json['lat'] as num).toDouble(),
-      lng: (json['lng'] as num).toDouble(),
+      id: (json['id'] as String?)?.trim() ?? '',
+      name: (json['name'] as String?)?.trim() ?? 'Kart Dolum Noktası',
+      stopId: (json['stopId'] as String?)?.trim() ?? 'c05',
+      locationNote: (json['locationNote'] as String?)?.trim() ?? '',
+      digitalAlternative: (json['digitalAlternative'] as String?)?.trim() ?? '',
+      hoursNote: (json['hoursNote'] as String?)?.trim() ?? '',
+      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
+      lng: (json['lng'] as num?)?.toDouble() ?? 0.0,
     );
   }
 

@@ -74,18 +74,20 @@ class BusStop {
 
   factory BusStop.fromJson(Map<String, dynamic> json) {
     return BusStop(
-      id: json['id'] as String,
-      code: json['code'] as String,
-      name: json['name'] as String,
-      subtitle: json['subtitle'] as String,
-      direction: StopDirectionExt.fromString(json['direction'] as String),
-      lat: (json['lat'] as num).toDouble(),
-      lng: (json['lng'] as num).toDouble(),
-      mapX: (json['mapX'] as num).toDouble(),
-      mapY: (json['mapY'] as num).toDouble(),
+      id: (json['id'] as String?)?.trim() ?? '',
+      code: (json['code'] as String?)?.trim() ?? '-',
+      name: (json['name'] as String?)?.trim() ?? 'Bilinmeyen Durak',
+      subtitle: (json['subtitle'] as String?)?.trim() ?? '',
+      direction: StopDirectionExt.fromString(
+        (json['direction'] as String?)?.trim() ?? 'hub',
+      ),
+      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
+      lng: (json['lng'] as num?)?.toDouble() ?? 0.0,
+      mapX: (json['mapX'] as num?)?.toDouble() ?? 0.5,
+      mapY: (json['mapY'] as num?)?.toDouble() ?? 0.5,
       hasTopUpPoint: json['hasTopUpPoint'] as bool? ?? false,
-      distanceToTopUpMeters: (json['distanceToTopUpMeters'] as num).toInt(),
-      orderIndex: (json['orderIndex'] as num).toInt(),
+      distanceToTopUpMeters: (json['distanceToTopUpMeters'] as num?)?.toInt() ?? 0,
+      orderIndex: (json['orderIndex'] as num?)?.toInt() ?? 0,
     );
   }
 

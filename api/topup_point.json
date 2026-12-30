@@ -1,0 +1,10 @@
+{
+  "id": "topup_egitim",
+  "name": "Eğitim Fakültesi Kart Dolum Noktası",
+  "stopId": "c05",
+  "locationNote": "Eğitim Fakültesi Durağı (C-05) yanında • Bordo Hat",
+  "digitalAlternative": "Çevrimiçi alternatif: Kentkart Mobil Uygulaması",
+  "hoursNote": "Çalışma saatleri geliştirme sürecinde sahada teyit edilecektir.",
+  "lat": 37.93934,
+  "lng": 34.61643
+}

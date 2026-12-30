@@ -16,11 +16,11 @@ class Announcement {
 
   factory Announcement.fromJson(Map<String, dynamic> json) {
     return Announcement(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      body: json['body'] as String,
-      dateLabel: json['dateLabel'] as String,
-      tag: json['tag'] as String,
+      id: (json['id'] as String?)?.trim() ?? '',
+      title: (json['title'] as String?)?.trim() ?? 'Duyuru',
+      body: (json['body'] as String?)?.trim() ?? '',
+      dateLabel: (json['dateLabel'] as String?)?.trim() ?? '',
+      tag: (json['tag'] as String?)?.trim() ?? 'BİLGİ',
     );
   }
 
