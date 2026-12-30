@@ -1,14 +1,18 @@
 // Sahip: Ertuğrul Sarı (@Rainbow23ss) — Branch: feat/ertugrul-duraklar-favoriler
 import 'package:flutter/material.dart';
 
-import '../data/mock_data.dart';
 import '../models/bus_stop.dart';
+import '../models/bus_vehicle.dart';
 import '../theme/app_theme.dart';
+import 'occupancy_badge.dart';
 
 /// Durak listeleme kartı: kod rozeti, yön/dolum etiketleri ve en yakın aracın varış süresi.
 class StopListCard extends StatelessWidget {
   final BusStop stop;
   final VoidCallback onTap;
+
+  /// Durağa en yakın araç; canlı veri yoksa `null` bırakılır ve ETA gizlenir.
+  final BusVehicle? nearestVehicle;
 
   /// Verilirse sağ üstte favori kalp butonu gösterilir.
   final bool? isFavorite;
@@ -21,6 +25,7 @@ class StopListCard extends StatelessWidget {
     super.key,
     required this.stop,
     required this.onTap,
+    this.nearestVehicle,
     this.isFavorite,
     this.onFavoriteToggle,
     this.isDefault = false,
@@ -51,8 +56,7 @@ class StopListCard extends StatelessWidget {
       StopDirection.hub => isDark ? const Color(0xFF93C5FD) : AppColors.navy,
     };
 
-    final sorted = MockData.busesSortedForStop(stop.id);
-    final nearest = sorted.isEmpty ? null : sorted.first;
+    final nearest = nearestVehicle;
     final eta = nearest?.etaTo(stop.id);
 
     return Card(
@@ -70,7 +74,11 @@ class StopListCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                   child: Row(
                     children: [
-                      _CodeBadge(code: stop.code, color: accent, isDark: isDark),
+                      _CodeBadge(
+                        code: stop.code,
+                        color: accent,
+                        isDark: isDark,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -90,8 +98,9 @@ class StopListCard extends StatelessWidget {
                               stop.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(color: muted),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Wrap(
@@ -109,6 +118,11 @@ class StopListCard extends StatelessWidget {
                                     icon: Icons.credit_card,
                                     color: AppColors.dolumPurple,
                                     isDark: isDark,
+                                  ),
+                                if (nearest != null)
+                                  OccupancyBadge(
+                                    percent: nearest.occupancyPercent,
+                                    compact: true,
                                   ),
                                 if (isDefault)
                                   _Tag(
@@ -139,18 +153,22 @@ class StopListCard extends StatelessWidget {
                             ),
                             Text(
                               'dk',
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(color: muted),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: muted,
+                              ),
                             ),
                           ],
                         ),
                       if (isFavorite != null && onFavoriteToggle != null)
                         IconButton(
-                          tooltip:
-                              isFavorite! ? 'Favoriden çıkar' : 'Favoriye ekle',
+                          tooltip: isFavorite!
+                              ? 'Favoriden çıkar'
+                              : 'Favoriye ekle',
                           onPressed: onFavoriteToggle,
                           icon: Icon(
-                            isFavorite! ? Icons.favorite : Icons.favorite_border,
+                            isFavorite!
+                                ? Icons.favorite
+                                : Icons.favorite_border,
                             color: isFavorite! ? AppColors.exitMaroon : muted,
                           ),
                         )
