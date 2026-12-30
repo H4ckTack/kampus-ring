@@ -218,13 +218,13 @@ class MockData {
       id: 'c08',
       code: 'C-08',
       name: 'Mühendislik Fakültesi Durağı',
-      subtitle: 'Mühendislik Fakültesi sağ başlangıcı',
+      subtitle: 'Mühendislik Fakültesi önü — G-02 sağ çaprazı',
       direction: StopDirection.exit,
-      lat: 37.94256,
-      lng: 34.62198,
+      lat: 37.94206,
+      lng: 34.62099,
       mapX: 0.58,
       mapY: 0.24,
-      distanceToTopUpMeters: 760,
+      distanceToTopUpMeters: 679,
       orderIndex: 15,
     ),
     BusStop(
@@ -322,9 +322,10 @@ class MockData {
     LatLng(37.93934, 34.61643),
     LatLng(37.94016, 34.61779), // C-07 Diş Hekimliği (G-03 Külçek karşısı)
     LatLng(37.94040, 34.61820),
+    LatLng(37.94206, 34.62099), // C-08 Mühendislik Fakültesi
     LatLng(37.94225, 34.62130),
     LatLng(37.94239, 34.62159),
-    LatLng(37.94256, 34.62198), // C-08 Mühendislik (G-01 karşısı)
+    LatLng(37.94256, 34.62198),
     LatLng(37.94283, 34.62262),
     LatLng(37.94292, 34.62302), // C-09 Kampüs Çıkış
     LatLng(37.94324, 34.62392),
