@@ -322,6 +322,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               child: CampusMapWidget(
                 stops: transit.stops,
                 vehicles: transit.vehicles,
+                vehiclesListenable: transit.vehiclesNotifier,
                 selectedStopId: selectedStop.id,
                 showGpsUser: appState.gpsPermissionGranted,
                 activeFilter: _filter,

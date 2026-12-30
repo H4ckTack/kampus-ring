@@ -444,7 +444,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Külçek Durağı'));
       await tester.pumpAndSettle();
-      expect(appState.defaultStopId, 'g04');
+      expect(appState.defaultStopId, 'g03');
 
       final empty = _transit(emptyAnnouncements: true);
       await empty.loadAll();

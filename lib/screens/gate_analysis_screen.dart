@@ -185,7 +185,7 @@ class GateAnalysisScreen extends StatelessWidget {
                   headerColor: AppColors.entryGreen,
                   activeCount: entryBuses.length,
                   avgOccupancy: entryAvg,
-                  gateLabel: 'Kapı Giriş (G-01)',
+                  gateLabel: '${gateIn.name} (${gateIn.code})',
                   primaryText: sortedForGateIn.isNotEmpty
                       ? 'En Yakın: ${sortedForGateIn.first.code} • ${sortedForGateIn.first.etaTo(gateIn.id)} dk (%${sortedForGateIn.first.occupancyPercent} ${sortedForGateIn.first.occupancyLabel})'
                       : 'Aktif giriş aracı bulunamadı.',

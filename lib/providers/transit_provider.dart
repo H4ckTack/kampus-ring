@@ -39,10 +39,14 @@ class TransitProvider extends ChangeNotifier {
   final KampusApiService _apiService;
   final WeatherService _weatherService;
 
-  static const int _tickMs = 120; // Akıcı hareket için ~8.3 kare/sn
+  static const int _tickMs = 180; // ~5.5 kare/sn akıcı hareket (yalnızca otobüs katmanı yenilenir)
   static const double _baseSpeedMps = 11.0; // 1x hızda ~40 km/s kampüs içi ortalama
   static const double _etaSpeedMps = 6.5; // Durak beklemeleri dahil efektif hız (ETA için)
-  static const Set<String> _majorStopIds = {'m00', 'c05', 'c08', 'g01'};
+  static const Set<String> _majorStopIds = {'m00', 'c05', 'c08', 'g01', 'g05'};
+
+  /// Yalnızca otobüs işaretçilerini yeniden çizmek için izole bildirim kanalı.
+  final ValueNotifier<List<BusVehicle>> vehiclesNotifier =
+      ValueNotifier<List<BusVehicle>>(const []);
 
   LoadStatus _status = LoadStatus.initial;
   List<BusStop> _stops = const [];
@@ -226,6 +230,7 @@ class TransitProvider extends ChangeNotifier {
       _lastUpdated = DateTime.now();
       _errorMessage = null;
       _indexStopsAndVehicles();
+      vehiclesNotifier.value = List.unmodifiable(_vehicles);
 
       _status = _stops.isEmpty ? LoadStatus.empty : LoadStatus.success;
     } on ApiException catch (e) {
@@ -311,7 +316,8 @@ class TransitProvider extends ChangeNotifier {
     }
     _simTickCount++;
     final dtSec = (_tickMs / 1000.0) * _simulationSpeed;
-    final recomputeEta = _simTickCount % 8 == 1;
+    final recomputeEta = _simTickCount % 15 == 1;
+    var uiStateChanged = recomputeEta;
     final updated = <BusVehicle>[];
 
     for (final v in _vehicles) {
@@ -343,6 +349,7 @@ class TransitProvider extends ChangeNotifier {
         if (state.dwellRemainingSeconds <= 0) {
           state.dwellRemainingSeconds = 0;
           state.dwellingStopId = null;
+          uiStateChanged = true;
           // Durak çıkışında gerçekçi yolcu iniş/biniş değişimi
           final change = (((state.passCounter + v.code.hashCode.abs()) % 11) - 4);
           nextOcc = (v.occupancyPercent + change).clamp(15, 94);
@@ -374,6 +381,7 @@ class TransitProvider extends ChangeNotifier {
           state.lastEvaluatedStopId = hitStop.id;
           state.passCounter++;
           curStopId = hitStop.id;
+          uiStateChanged = true;
           if (_shouldStopAt(hitStop, v, state.passCounter)) {
             nextDist = hitDist;
             state.dwellingStopId = hitStop.id;
@@ -393,6 +401,10 @@ class TransitProvider extends ChangeNotifier {
             note = '${nearStop.name} (${nearStop.code}) durağına yaklaşıyor';
           }
         }
+      }
+
+      if (curStopId != v.currentStopId || nextOcc != v.occupancyPercent) {
+        uiStateChanged = true;
       }
 
       state.distanceMeters = nextDist;
@@ -426,7 +438,10 @@ class TransitProvider extends ChangeNotifier {
     }
 
     _vehicles = updated;
-    _safeNotify();
+    vehiclesNotifier.value = List.unmodifiable(_vehicles);
+    if (uiStateChanged) {
+      _safeNotify();
+    }
   }
 
   BusStop? _nearestStopAhead(double fromMeters) {
@@ -505,6 +520,7 @@ class TransitProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _simulationTimer?.cancel();
+    vehiclesNotifier.dispose();
     _apiService.dispose();
     _weatherService.dispose();
     super.dispose();

@@ -1,6 +1,7 @@
 // Sahip: Zekeriya Hekimhan (@H4ckTack) — Branch: feat/zekeriya-harita-analiz
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -19,6 +20,7 @@ enum MapFilter { all, entry, exit, dolum }
 class CampusMapWidget extends StatefulWidget {
   final List<BusStop> stops;
   final List<BusVehicle> vehicles;
+  final ValueListenable<List<BusVehicle>>? vehiclesListenable;
   final String selectedStopId;
   final ValueChanged<BusStop> onStopSelected;
   final bool showGpsUser;
@@ -29,6 +31,7 @@ class CampusMapWidget extends StatefulWidget {
     super.key,
     required this.stops,
     required this.vehicles,
+    this.vehiclesListenable,
     required this.selectedStopId,
     required this.onStopSelected,
     this.showGpsUser = false,
@@ -97,21 +100,121 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
     }
   }
 
-  List<BusVehicle> get _visibleVehicles {
+  List<BusVehicle> _filterVehicles(List<BusVehicle> source) {
     switch (widget.activeFilter) {
       case MapFilter.entry:
-        return widget.vehicles
+        return source
             .where((v) => v.direction == StopDirection.entry)
             .toList();
       case MapFilter.exit:
-        return widget.vehicles
+        return source
             .where((v) => v.direction == StopDirection.exit)
             .toList();
       case MapFilter.dolum:
         return const [];
       case MapFilter.all:
-        return widget.vehicles;
+        return source;
     }
+  }
+
+  BusStop _resolveStop(String stopId) {
+    for (final s in widget.stops) {
+      if (s.id == stopId) return s;
+    }
+    return MockData.stopById(stopId);
+  }
+
+  List<Marker> _buildBusMarkers(List<BusVehicle> source) {
+    return _filterVehicles(source).map((bus) {
+      final bg = AppColors.occupancyColor(bus.occupancyPercent);
+      return Marker(
+        point: LatLng(bus.lat, bus.lng),
+        width: 48,
+        height: 24,
+        child: GestureDetector(
+          onTap: () => widget.onStopSelected(_resolveStop(bus.currentStopId)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white, width: 1.6),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.26),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1.5),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.directions_bus_rounded,
+                  size: 11,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  bus.code.replaceAll('Ring-', ''),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.2,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }).toList();
+  }
+
+  Widget _buildSketchBuses(List<BusVehicle> source, double w, double usableH) {
+    return Stack(
+      children: _filterVehicles(source).map((bus) {
+        final pos = _busSketchOffset(bus, w, usableH);
+        final bg = AppColors.occupancyColor(bus.occupancyPercent);
+        return Positioned(
+          left: pos.dx - 18,
+          top: pos.dy - 11,
+          child: GestureDetector(
+            onTap: () => widget.onStopSelected(_resolveStop(bus.currentStopId)),
+            child: Container(
+              width: 36,
+              height: 22,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: Colors.white, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 4,
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Text(
+                  bus.code.replaceAll('Ring-', ''),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
   }
 
   Color _stopColor(BusStop stop) {
@@ -489,61 +592,21 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                   ),
                 ),
               ),
-
-            // Simüle edilen canlı otobüsler (kompakt rozetler)
-            ..._visibleVehicles.map((bus) {
-              final bg = AppColors.occupancyColor(bus.occupancyPercent);
-              return Marker(
-                point: LatLng(bus.lat, bus.lng),
-                width: 48,
-                height: 24,
-                child: GestureDetector(
-                  onTap: () => widget.onStopSelected(
-                    MockData.stopById(bus.currentStopId),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white, width: 1.6),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.26),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1.5),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.directions_bus_rounded,
-                          size: 11,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          bus.code.replaceAll('Ring-', ''),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.2,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }),
           ],
         ),
+
+        // Simüle edilen canlı otobüsler (yalnızca bu katman sık yenilenir)
+        if (widget.vehiclesListenable != null)
+          ValueListenableBuilder<List<BusVehicle>>(
+            valueListenable: widget.vehiclesListenable!,
+            builder: (context, liveVehicles, _) => MarkerLayer(
+              markers: _buildBusMarkers(liveVehicles),
+            ),
+          )
+        else
+          MarkerLayer(
+            markers: _buildBusMarkers(widget.vehicles),
+          ),
 
         // OpenStreetMap küçük atıf notu
         Positioned(
@@ -676,45 +739,16 @@ class _CampusMapWidgetState extends State<CampusMapWidget> {
                     ),
                   ),
 
-                // Otobüsler (kroki)
-                ..._visibleVehicles.map((bus) {
-                  final pos = _busSketchOffset(bus, w, usableH);
-                  final bg = AppColors.occupancyColor(bus.occupancyPercent);
-                  return Positioned(
-                    left: pos.dx - 18,
-                    top: pos.dy - 11,
-                    child: GestureDetector(
-                      onTap: () => widget.onStopSelected(
-                        MockData.stopById(bus.currentStopId),
-                      ),
-                      child: Container(
-                        width: 36,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            bus.code.replaceAll('Ring-', ''),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
+                // Otobüsler (kroki — yalnızca bu katman sık yenilenir)
+                Positioned.fill(
+                  child: widget.vehiclesListenable != null
+                      ? ValueListenableBuilder<List<BusVehicle>>(
+                          valueListenable: widget.vehiclesListenable!,
+                          builder: (context, liveVehicles, _) =>
+                              _buildSketchBuses(liveVehicles, w, usableH),
+                        )
+                      : _buildSketchBuses(widget.vehicles, w, usableH),
+                ),
               ],
             );
           },
