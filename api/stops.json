@@ -3,14 +3,14 @@
     "id": "g01",
     "code": "G-01",
     "name": "Mühendislik (Giriş) Durağı",
-    "subtitle": "Mühendislik Fakültesi (C-08) karşısı — ilk giriş durağı",
+    "subtitle": "Kampüs Çıkış (C-09) karşısı — ilk giriş durağı",
     "direction": "entry",
-    "lat": 37.94264,
-    "lng": 34.62193,
+    "lat": 37.94303,
+    "lng": 34.62295,
     "mapX": 0.58,
     "mapY": 0.12,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 767,
+    "distanceToTopUpMeters": 842,
     "orderIndex": 1
   },
   {

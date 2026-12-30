@@ -33,13 +33,13 @@ class MockData {
       id: 'g01',
       code: 'G-01',
       name: 'Mühendislik (Giriş) Durağı',
-      subtitle: 'Mühendislik Fakültesi (C-08) karşısı — ilk giriş durağı',
+      subtitle: 'Kampüs Çıkış (C-09) karşısı — ilk giriş durağı',
       direction: StopDirection.entry,
-      lat: 37.94264,
-      lng: 34.62193,
+      lat: 37.94303,
+      lng: 34.62295,
       mapX: 0.58,
       mapY: 0.12,
-      distanceToTopUpMeters: 767,
+      distanceToTopUpMeters: 842,
       orderIndex: 1,
     ),
     BusStop(
@@ -249,7 +249,7 @@ class MockData {
     LatLng(37.94337, 34.62389),
     // W:685641432 — Kuzeybatı ve batı çevre yolu
     LatLng(37.94321, 34.62342),
-    LatLng(37.94264, 34.62193), // G-01 Mühendislik (Giriş) — C-08 karşısı
+    LatLng(37.94303, 34.62295), // G-01 Mühendislik (Giriş) — C-09 karşısı
     LatLng(37.94235, 34.62123),
     LatLng(37.94181, 34.62029), // G-02 Diş Hekimliği (Giriş)
     LatLng(37.94120, 34.61927),
