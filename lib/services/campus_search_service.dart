@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../models/campus_poi.dart';
@@ -49,10 +50,12 @@ class CampusSearchService {
       response = await _client
           .get(
             _buildSearchUri(trimmed),
-            headers: const {
-              'User-Agent': userAgent,
-              'Accept': 'application/json',
-            },
+            headers: kIsWeb
+                ? const {'Accept': 'application/json'}
+                : const {
+                    'User-Agent': userAgent,
+                    'Accept': 'application/json',
+                  },
           )
           .timeout(requestTimeout);
     } on TimeoutException {

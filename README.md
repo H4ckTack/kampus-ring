@@ -1,99 +1,78 @@
-# Kampüs Ring — NÖHÜ Merkez Yerleşke
+# Kampüs Ring — NÖHÜ Kampüs İçi Otobüs Takip Uygulaması
 
-**Niğde Ömer Halisdemir Üniversitesi (NÖHÜ) Merkez Yerleşkesi** için geliştirilen, simülasyon tabanlı kampüs içi otobüs takip mobil uygulaması.
+Niğde Ömer Halisdemir Üniversitesi (**NÖHÜ**) Merkez Yerleşkesi içerisindeki kampüs içi ring otobüslerinin simülasyon ve **gerçek REST API** tabanlı takibini sağlayan Flutter mobil uygulaması.
 
-> **Durum:** Aşama 1 — Kapsam, fonksiyonel gereksinimler (`FG1–FG13`), gerçek krokiye dayalı 6 ekran taslağı ve gezinme diyagramı hazır. Flutter kaynak kodu geliştirme aşamasına (Faz 0) geçiliyor.
+## Grup Bilgileri
+- **Grup Adı:** EZ
+- **Ders:** Mobil Uygulama Geliştirme — Dönem Projesi (Aşama 1 & Aşama 2)
+- **Grup Üyeleri:**
+  - **Zekeriya Hekimhan** — `242601032` — [@H4ckTack](https://github.com/H4ckTack)
+  - **Ertuğrul Sarı** — `240508026` — [@Rainbow23ss](https://github.com/Rainbow23ss)
 
----
+## Kullanılan REST API'ler (Aşama 2)
+Tüm servisler API anahtarı gerektirmeyen canlı HTTPS `GET` istekleriyle çalışır ve `lib/services/` katmanında izole edilmiştir:
 
-## 1. Projenin Adı
-**Kampüs Ring** (Niğde Ömer Halisdemir Üniversitesi Merkez Yerleşke Kampüs İçi Otobüs Takip Uygulaması)
+| REST API | Base URL / Dokümantasyon | Endpoint | Kullanım Amacı |
+| :--- | :--- | :--- | :--- |
+| **Open-Meteo Forecast API** | `https://api.open-meteo.com/v1` ([Dokümantasyon](https://open-meteo.com/en/docs)) | `GET /forecast` | NÖHÜ yerleşkesi anlık ve saatlik hava durumu |
+| **OSM Nominatim Search API** | `https://nominatim.openstreetmap.org` ([Dokümantasyon](https://nominatim.org/release-docs/latest/api/Search/)) | `GET /search` | Kampüs sınırları içinde sunucu taraflı bina/yer arama |
+| **Kampüs Ring JSON API** | `https://raw.githubusercontent.com/H4ckTack/kampus-ring/main/api` | `GET /stops.json` | 16 gerçek NÖHÜ durağı (Yeşil Giriş & Bordo Çıkış) |
+| **Kampüs Ring JSON API** | `https://raw.githubusercontent.com/H4ckTack/kampus-ring/main/api` | `GET /vehicles.json` | 4 aktif ring otobüsü başlangıç konum & ETA verileri |
+| **Kampüs Ring JSON API** | `https://raw.githubusercontent.com/H4ckTack/kampus-ring/main/api` | `GET /topup_point.json` | Eğitim Fakültesi (C-05) tek fiziksel dolum noktası |
+| **Kampüs Ring JSON API** | `https://raw.githubusercontent.com/H4ckTack/kampus-ring/main/api` | `GET /announcements.json` | Kampüs ulaşım duyuruları |
 
-## 2. Projenin Amacı ve Kısa Açıklaması
-NÖHÜ Merkez Yerleşkesi'nde **Kampüse Giriş (Yeşil Hat)** ve **Kampüsten Çıkış (Bordo Hat)** güzergâhlarında çalışan otobüslerin duraklarını, simüle edilmiş anlık konumlarını, her durağa **en yakın ve diğer tüm aktif otobüslerin tahmini varış sürelerini**, **anlık doluluk oranlarını**, **giriş/çıkış yön analizini** ve **Eğitim Fakültesi kart para yükleme noktasını** tek bir mobil arayüzde sunmaktır.
+## Temel Özellikler
+- **Canlı Harita (OpenStreetMap + Kroki):** Yeşil (Kampüse Giriş) ve Bordo (Kampüsten Çıkış) hatları, 16 durak, `TL` Eğitim dolum pini ve canlı hareket eden 4 ring otobüsü (`Timer` tabanlı simülasyon).
+- **En Yakın ve Diğer Tüm Otobüslerin ETA & Doluluk Analizi:** Her durak için varış dakikaları ve `%0–40` Rahat / `%41–75` Orta / `%76–100` Yoğun renk göstergeleri.
+- **Gerçek Hava Durumu:** Ana harita ve durak detay ekranlarında Open-Meteo anlık sıcaklık, nem, rüzgâr ve saatlik tahmin çipleri.
+- **Dinamik Listeleme, Türkçe Arama & Canlı Yer Arama:** Durak filtreleri (`Tümü / Giriş / Çıkış / Dolum`), Türkçe büyük/küçük harf duyarsız arama ve OSM Nominatim ile kampüs içi bina/yer arayıp en yakın durağı bulma.
+- **Provider Durum Yönetimi:** `MultiProvider`, `TransitProvider`, `CampusSearchProvider` ve `AppState` (`ChangeNotifier`, `notifyListeners`, `Consumer`, `context.watch/read`).
+- **4 Asenkron UI Durumu & Hata Yönetimi:** `Loading`, `Success`, `Empty`, `Error` (`Tekrar Dene` butonu). İnternet yokken veya HTTP/JSON hatasında uygulama çökmez.
+- **Giriş/Çıkış Analizi, GPS En Yakın Durak, Favoriler & Zamanlama Notları, Ayarlar & Duyurular** *(kalıcı yerel depolama — SQLite/SharedPreferences — Aşama 3'te eklenecektir)*.
 
-## 3. Grup Adı ve Grup Üyeleri
+## Teknolojiler ve Paketler
+- **Flutter & Dart** (`SDK ^3.13.4`)
+- `http: ^1.2.2` — REST API HTTP istekleri, durum kodu ve timeout kontrolü
+- `provider: ^6.1.2` — `ChangeNotifier` tabanlı durum yönetimi
+- `flutter_map: ^8.4.0` & `latlong2: ^0.10.1` — OpenStreetMap kampüs haritası
+- `intl: ^0.20.3` — Tarih/saat biçimlendirme
 
-**Grup Adı:** `EZ`
-
-| Üye | Öğrenci No | GitHub Hesabı | Branch | Sorumlu Olduğu Ekranlar & Bileşenler |
-| --- | --- | --- | --- | --- |
-| **Zekeriya Hekimhan** | `242601032` | [@H4ckTack](https://github.com/H4ckTack) | `feat/zekeriya-harita-analiz` | Ana Harita, Giriş/Çıkış Analizi & Dolum, Durak Detay, `CampusMapWidget`, REST API & `BusSimulationProvider` |
-| **Ertuğrul Sarı** | `240508026` | [@Rainbow23ss](https://github.com/Rainbow23ss) | `feat/ertugrul-duraklar-favoriler` | Duraklar & Arama, Favoriler & Notlar, Ayarlar & Duyurular, `StopListCard`, SQLite & `SharedPreferences` |
-
-*Testler, hata düzeltme, Pull Request incelemesi ve dokümantasyon her iki grup üyesinin ortak sorumluluğundadır.*
-
-## 4. Uygulamanın Temel Özellikleri
-
-### Gerçek NÖHÜ Merkez Yerleşke Durakları (16 Durak Noktası)
-
-**Yeşil Hat — Kampüse Giriş (`Giriş → Dolmuş Ana Merkez`):**
-- `G-01` Kampüs Giriş Durağı (Nizamiye)
-- `G-02` Mühendislik (Giriş) Durağı
-- `G-03` Diş Hekimliği (Giriş) Durağı
-- `G-04` Külçek Durağı
-- `G-05` Spor Salonu Durağı
-- `G-06` Kız Yurdu Giriş Durağı
-- `M-00` **Dolmuş Ana Merkez (Hareket Merkezi)** *(Yeşil sonu / Bordo başlangıcı)*
-
-**Bordo Hat — Kampüsten Çıkış (`Dolmuş Ana Merkez → Çıkış`):**
-- `C-01` Kız Yurdu 2. Durak
-- `C-02` Kız Yurdu 1. Durak
-- `C-03` Merkez Yemekhane & Çarşı Durağı *(kız yurdundan sonraki ilk durak)*
-- `C-04` Merkez Kütüphane & Fen-Edebiyat Durağı *(kız yurdundan sonraki 2. durak)*
-- `C-05` **Eğitim Fakültesi Durağı (Kart Dolum Noktası)** *(tek fiziksel kart para yükleme noktası)*
-- `C-06` Laboratuvar Durağı
-- `C-07` Diş Hekimliği Durağı
-- `C-08` Mühendislik Fakültesi Durağı
-- `C-09` Kampüs Çıkış Durağı
-
-### Öne Çıkan İşlevler (`FG1` – `FG13`)
-- **En Yakın ve Diğer Tüm Otobüslerin Varış Tahmini:** Her durakta en yakın araç vurgulu, diğer tüm aktif otobüsler sıralı dakika listesiyle gösterilir.
-- **Doluluk Oranı Göstergesi:** Yüzde (%) ve renk kodu (`%0–40` Rahat / Yeşil, `%41–75` Orta / Turuncu, `%76–100` Yoğun / Kırmızı).
-- **Kampüse Giren & Çıkan Otobüs Analizi (`FG12`):** 3. sekmede yön bazlı aktif araç sayısı, kapılara en yakın/sonraki araç dakikaları, ortalama doluluk ve pik saat bekleme önerisi.
-- **GPS Konum İzni & En Yakın Durak Analizi (`FG13`):** Kullanıcıdan GPS konum izni (`geolocator`) alınarak en yakın kampüs durağı otomatik bulunur, yürüyüş mesafesi hesaplanır ve o durağın otobüs/doluluk analizi öne çıkarılır (izin verilmezse manuel seçim çalışır).
-- **Kart Para Yükleme Noktası:** Tek fiziksel nokta olan **Eğitim Fakültesi (`C-05`)** haritada mor `TL` piniyle gösterilir; çevrimiçi alternatif olarak **Kentkart Mobil** bilgisi sunulur.
-- **Arama, Filtreleme & Favoriler:** Giriş/Çıkış/Dolum filtreleri, favori duraklar ve form doğrulamalı kişisel zamanlama notları (SQLite kalıcılığı).
-- **Hava Durumu, Tema & Duyurular:** Open-Meteo anlık hava durumu, Açık/Koyu tema & simülasyon hızı (`1x / 2x`, SharedPreferences) ve kampüs ulaşım duyuruları.
-
-### Aşama 1 Ekran Taslakları & Gezinme Diyagramı (`docs/taslaklar/`)
-- `ekran_1_ana_harita.png` — Ana Ekran (Yeşil Giriş / Bordo Çıkış Haritası)
-- `ekran_2_duraklar_arama.png` — Duraklar & Arama / Yön Filtreleme
-- `ekran_3_durak_detay.png` — Durak Detay & Tüm Otobüs Tahminleri
-- `ekran_4_giris_cikis_analiz.png` — Giriş / Çıkış Analizi & Eğitim Dolum Noktası
-- `ekran_5_favoriler.png` — Favorilerim & Zamanlama Notları
-- `ekran_6_ayarlar_duyurular.png` — Ayarlar & Ulaşım Duyuruları
-- `gezinme_diyagrami.png` — Ekranlar Arası Gezinme (Navigation) Diyagramı
-
-## 5. Kullanılması Planlanan Teknolojiler
-- **Çatı ve Dil:** Flutter 3.47.5 & Dart, Material Design 3
-- **Durum Yönetimi:** `provider`
-- **Ağ İletişimi & REST API:** `http`, MockAPI.io / Supabase REST + **Open-Meteo API**
-- **Yerel Veri Depolama:** `sqflite` + `path` (SQLite) ve `shared_preferences`
-- **Harita Katmanı:** `flutter_map` + `latlong2` (gerçekçi OpenStreetMap kampüs haritası + şematik kroki görünümü)
-- **Konum Servisi:** `geolocator` (GPS konum izni ve en yakın durak mesafe analizi)
-- **Yardımcı Paketler:** `intl` (Türkçe tarih/saat biçimlendirme)
-
-## 6. Kurulum ve Çalıştırma Adımları
-
-```bash
-# 1. Depoyu klonlayın
-git clone https://github.com/H4ckTack/kampus-ring.git
-cd kampus-ring
-
-# 2. (Flutter kaynak kodu eklendikten sonra) paketleri yükleyin
-flutter pub get
-
-# 3. Bağlı cihaz veya emülatörde çalıştırın
-flutter run
+## Klasör Yapısı
+```text
+lib/
+├── main.dart                          # MultiProvider, tema, NavigationBar
+├── theme/app_theme.dart               # Material 3 Açık/Koyu tema ve renk paleti
+├── data/
+│   ├── app_state.dart                 # Ortak tercihler, favoriler, notlar (ChangeNotifier)
+│   └── mock_data.dart                 # OSM rota koordinatları ve Haversine yardımcıları
+├── models/                            # Null-safe fromJson/toJson Dart modelleri (7 sınıf)
+├── services/                          # ApiException, KampusApiService, WeatherService, CampusSearchService
+├── providers/                         # TransitProvider, CampusSearchProvider
+├── screens/                           # 6 işlevsel ekran (Harita, Duraklar, Analiz, Favoriler, Detay, Ayarlar)
+└── widgets/                           # CampusMapWidget, BusEtaCard, AsyncStateWidgets, StopListCard vb.
+api/                                   # Uzak JSON veri uç noktaları (stops, vehicles, topup_point, announcements)
+docs/
+├── taslaklar/                         # Aşama 1 tasarım taslakları ve gezinme diyagramı
+├── ekran_goruntuleri/                 # Aşama 1 gerçek ekran görüntüleri
+└── ekran_goruntuleri_asama2/          # Aşama 2 canlı API ekran görüntüleri
+test/                                  # 31 birim ve widget testi
 ```
 
----
+## Kurulum ve Çalıştırma
+```bash
+git clone https://github.com/H4ckTack/kampus-ring.git
+cd kampus-ring
+flutter pub get
+flutter run -d web-server --web-port=8080   # veya Android cihaz/emülatör: flutter run
+```
 
-### Kaynak ve Yapay Zeka Kullanım Beyanı
-Proje geliştirme ve dokümantasyon sürecinde kullanılan tüm kaynak ve yapay zeka araçları şeffaflık ilkesiyle aşağıda belirtilmiştir:
-- **Google Antigravity (Gemini — Zekeriya Hekimhan):** Kapsam planlaması, gereksinim ifadeleri, ekran taslakları/gezinme diyagramı, doküman şablonu, Faz 0 proje iskeleti, OpenStreetMap kampüs haritası (`flutter_map`), durak detay ve giriş/çıkış analiz ekranlarının kodlanmasında destek.
-- **Anthropic Claude Code (Ertuğrul Sarı):** Duraklar & Arama, Favoriler & Zamanlama Notları, Ayarlar & Duyurular ekranları ile `StopListCard`, `DolumInfoCard` ve `EmptyStateWidget` bileşenlerinin kodlanmasında destek (GitHub commit geçmişinde `Co-Authored-By` olarak kayıtlı).
-- **OpenStreetMap & Flutter Resmi Dokümantasyonu:** NÖHÜ Merkez Yerleşkesi gerçek kampüs yol geometrisi, Kız Yurtları / Dolmuş Ana Merkez güzergâhı ve Material 3 widget dokümantasyonu.
+## Test ve Doğrulama
+```bash
+dart analyze lib test
+flutter test
+```
+Aşama 2 doğrulama sonucu: `dart analyze lib test` → **No issues found!**, `flutter test` → **31/31 All tests passed!**
 
-*Yapay zeka araçlarıyla oluşturulan tüm kod ve doküman bölümleri grup üyeleri tarafından incelenmiş, yerel ortamda çalıştırılarak test edilmiş ve çalışma mantığı anlaşılmıştır.*
+## Şeffaf Yapay Zekâ ve Kaynak Beyanı
+- Açık kaynak kaynaklar: Flutter/Dart dokümantasyonu, OpenStreetMap (`openstreetmap.org`), Open-Meteo API (`open-meteo.com`), Nominatim Search API (`nominatim.org`).
+- Yapay zekâ araçları: **Google Antigravity (Gemini)** (Zekeriya Hekimhan — mimari planlama, `KampusApiService`, `WeatherService`, `TransitProvider`, harita/detay/analiz ekranları, testler ve dokümantasyon) ve **Anthropic Claude Code** (Ertuğrul Sarı — `CampusSearchService`, `CampusSearchProvider`, duraklar/favoriler/ayarlar ekranları ve testleri). Tüm kodlar incelenmiş ve yerel ortamda çalıştırılarak doğrulanmıştır.
