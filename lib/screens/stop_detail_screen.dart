@@ -1,9 +1,11 @@
 // Sahip: Zekeriya Hekimhan (@H4ckTack) — Branch: feat/zekeriya-harita-analiz
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/app_state.dart';
 import '../data/mock_data.dart';
 import '../models/bus_stop.dart';
+import '../providers/transit_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bus_eta_card.dart';
 
@@ -131,16 +133,17 @@ class StopDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: appState,
-      builder: (context, _) {
-        final sortedBuses = MockData.busesSortedForStop(stop.id);
-        final nearestBus = sortedBuses.first;
-        final otherBuses = sortedBuses.skip(1).toList();
+    return Consumer2<AppState, TransitProvider>(
+      builder: (context, appState, transit, _) {
+        final sortedBuses = transit.busesSortedForStop(stop.id);
+        final nearestBus = sortedBuses.isNotEmpty ? sortedBuses.first : null;
+        final otherBuses =
+            sortedBuses.length > 1 ? sortedBuses.skip(1).toList() : const [];
         final isFav = appState.isFavorite(stop.id);
-        final distFromUser = MockData.distanceMetersFromUser(stop);
+        final distFromUser = transit.distanceMetersFromUser(stop);
         final stopNotes =
             appState.notes.where((n) => n.stopId == stop.id).toList();
+        final weather = transit.weather;
         final dirColor = stop.direction == StopDirection.entry
             ? AppColors.entryGreen
             : stop.direction == StopDirection.exit
@@ -182,121 +185,193 @@ class StopDetailScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-            children: [
-              // Durak bilgi & konum kartı
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: dirColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${stop.code} • ${stop.direction.label}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: dirColor,
+          body: RefreshIndicator(
+            onRefresh: () => transit.loadAll(isRefresh: true),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+              children: [
+                // Durak bilgi & konum kartı
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: dirColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${stop.code} • ${stop.direction.label}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: dirColor,
+                                ),
                               ),
                             ),
+                            const Spacer(),
+                            Text(
+                              weather != null
+                                  ? '${weather.shortTempText} ${weather.conditionText}'
+                                  : 'Hava durumu alınıyor...',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.teal,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(stop.subtitle, style: const TextStyle(fontSize: 13)),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Konum: ${stop.lat.toStringAsFixed(5)}° K, ${stop.lng.toStringAsFixed(5)}° D'
+                          '${appState.gpsPermissionGranted ? " • Sizden $distFromUser m (~${transit.walkingMinutes(distFromUser)} dk)" : ""}',
+                          style: const TextStyle(
+                            fontSize: 11.2,
+                            color: AppColors.mutedText,
                           ),
-                          const Spacer(),
+                        ),
+                        if (weather != null &&
+                            weather.hourlyForecast.isNotEmpty) ...[
+                          const SizedBox(height: 10),
                           Text(
-                            '${MockData.weatherTempText} ${MockData.weatherDescText}',
+                            'Saatlik Tahmin (Open-Meteo • Rüzgâr ${weather.windSpeedKmh.round()} km/s)',
                             style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.teal,
+                              fontSize: 10.8,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.mutedText,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 54,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: weather.hourlyForecast.length,
+                              itemBuilder: (context, idx) {
+                                final h = weather.hourlyForecast[idx];
+                                return Container(
+                                  margin: const EdgeInsets.only(right: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.teal.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color:
+                                          AppColors.teal.withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        h.timeLabel,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: AppColors.mutedText,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${h.temperatureC.round()}°C',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.teal,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(stop.subtitle, style: const TextStyle(fontSize: 13)),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Konum: ${stop.lat.toStringAsFixed(5)}° K, ${stop.lng.toStringAsFixed(5)}° D'
-                        '${appState.gpsPermissionGranted ? " • Sizden $distFromUser m (~${MockData.walkingMinutes(distFromUser)} dk)" : ""}',
-                        style: const TextStyle(
-                          fontSize: 11.2,
-                          color: AppColors.mutedText,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      InkWell(
-                        onTap: () {
-                          appState.focusStopOnMap(
-                            MockData.educationTopUpPoint.stopId,
-                          );
-                          Navigator.of(context).pop();
-                        },
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.dolumPurpleBg,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.credit_card_rounded,
-                                size: 17,
-                                color: AppColors.dolumPurple,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  stop.hasTopUpPoint
-                                      ? 'Bu durakta fiziksel Kart Dolum Noktası bulunur.'
-                                      : 'Tek Dolum Noktası: Eğitim Fak. (C-05 • ~${stop.distanceToTopUpMeters} m)',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.dolumPurple,
+                        const SizedBox(height: 8),
+                        InkWell(
+                          onTap: () {
+                            appState.focusStopOnMap(
+                              transit.topUpPoint?.stopId ??
+                                  MockData.educationTopUpPoint.stopId,
+                            );
+                            Navigator.of(context).pop();
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.dolumPurpleBg,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.credit_card_rounded,
+                                  size: 17,
+                                  color: AppColors.dolumPurple,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    stop.hasTopUpPoint
+                                        ? 'Bu durakta fiziksel Kart Dolum Noktası bulunur.'
+                                        : 'Tek Dolum Noktası: Eğitim Fak. (C-05 • ~${stop.distanceToTopUpMeters} m)',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.dolumPurple,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 12,
-                                color: AppColors.dolumPurple,
-                              ),
-                            ],
+                                const Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 12,
+                                  color: AppColors.dolumPurple,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-              // En yakın otobüs vurgulu kart
-              BusEtaCard(
-                vehicle: nearestBus,
-                stopId: stop.id,
-                highlighted: true,
-              ),
-
-              const SizedBox(height: 16),
+                if (nearestBus != null) ...[
+                  // En yakın otobüs vurgulu kart
+                  BusEtaCard(
+                    vehicle: nearestBus,
+                    stopId: stop.id,
+                    highlighted: true,
+                  ),
+                  const SizedBox(height: 16),
+                ] else
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'Bu durak için aktif otobüs verisi bulunamadı.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.mutedText),
+                    ),
+                  ),
 
               // Diğer tüm otobüslerin tahmini varış süreleri
               Row(
@@ -439,6 +514,7 @@ class StopDetailScreen extends StatelessWidget {
                 ],
               ),
             ],
+            ),
           ),
         );
       },
