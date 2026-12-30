@@ -129,14 +129,14 @@
     "id": "c03",
     "code": "C-03",
     "name": "Merkez Yemekhane & Çarşı Durağı",
-    "subtitle": "Kız yurdundan sonraki ilk durak (U-dönüşü gidiş şeridi)",
+    "subtitle": "Kız yurdundan sonraki ilk durak (C-04 karşısı)",
     "direction": "exit",
-    "lat": 37.93665,
-    "lng": 34.62183,
+    "lat": 37.93622,
+    "lng": 34.62124,
     "mapX": 0.63,
     "mapY": 0.7,
     "hasTopUpPoint": false,
-    "distanceToTopUpMeters": 275,
+    "distanceToTopUpMeters": 219,
     "orderIndex": 10
   },
   {

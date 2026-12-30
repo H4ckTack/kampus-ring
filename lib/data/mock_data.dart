@@ -152,13 +152,13 @@ class MockData {
       id: 'c03',
       code: 'C-03',
       name: 'Merkez Yemekhane & Çarşı Durağı',
-      subtitle: 'Kız yurdundan sonraki ilk durak (U-dönüşü gidiş şeridi)',
+      subtitle: 'Kız yurdundan sonraki ilk durak (C-04 karşısı)',
       direction: StopDirection.exit,
-      lat: 37.93665,
-      lng: 34.62183,
+      lat: 37.93622,
+      lng: 34.62124,
       mapX: 0.63,
       mapY: 0.70,
-      distanceToTopUpMeters: 275,
+      distanceToTopUpMeters: 219,
       orderIndex: 10,
     ),
     BusStop(
@@ -302,7 +302,8 @@ class MockData {
     LatLng(37.93541, 34.62013),
     LatLng(37.93559, 34.62036),
     // Kısa U-Dönüşü — gerçek OSM kavşak bağlantı yolu (way:753627236) üzerinden döner
-    LatLng(37.93665, 34.62183), // C-03
+    LatLng(37.93622, 34.62124), // C-03 Merkez Yemekhane & Çarşı (C-04 karşısı)
+    LatLng(37.93665, 34.62183),
     LatLng(37.93676, 34.62173), // way:753627236 karşı şerit (W:327275348)
     LatLng(37.93632, 34.62113), // C-04 Merkez Kütüphane & Fen-Edebiyat
     LatLng(37.93570, 34.62028),
